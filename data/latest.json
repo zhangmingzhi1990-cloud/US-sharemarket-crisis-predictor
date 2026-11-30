@@ -1,45 +1,45 @@
 {
   "version": 2,
-  "updated_at": "2026-11-30T08:40:33.000864+00:00",
-  "updated_at_display": "2026-11-30 19:40 Sydney",
+  "updated_at": "2026-11-30T22:35:47.716761+00:00",
+  "updated_at_display": "2026-12-01 09:35 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: FRED（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 4.8,
-  "macro_score": 7.7,
-  "spec_score": 2.95,
+  "score": 4.12,
+  "macro_score": 8.01,
+  "spec_score": 1.64,
   "signals": [
     {
       "id": "hood",
-      "score": 4.53,
-      "raw_display": "HOOD 5D -1.06%",
+      "score": 0,
+      "raw_display": "HOOD 5D +11.48%",
       "note": "euphoria后的5日回撤",
       "weight": 14
     },
     {
       "id": "hoodqqq",
-      "score": 4.79,
-      "raw_display": "5D相对 -1.99%",
+      "score": 1.34,
+      "raw_display": "5D相对 +3.32%",
       "note": "HOOD相对QQQ越弱，风险越高",
       "weight": 14
     },
     {
       "id": "arkk",
-      "score": 1.14,
-      "raw_display": "高beta相对 +2.13%",
+      "score": 0,
+      "raw_display": "高beta相对 +4.47%",
       "note": "ARKK/SMH/XBI相对QQQ",
       "weight": 10
     },
     {
       "id": "breadth",
-      "score": 0.58,
-      "raw_display": "breadth相对 +2.07%",
+      "score": 4.66,
+      "raw_display": "breadth相对 -1.43%",
       "note": "RSP/SPY + IWM/QQQ代理",
       "weight": 10
     },
     {
       "id": "vix",
       "score": 4,
-      "raw_display": "26.80",
+      "raw_display": "23.81",
       "note": "低VIX与高宏观风险并存=complacency",
       "weight": 8
     },
@@ -52,22 +52,22 @@
     },
     {
       "id": "teny",
-      "score": 8.3,
-      "raw_display": "4.850%",
+      "score": 8.91,
+      "raw_display": "4.940%",
       "note": "5%附近为关键阈值",
       "weight": 11
     },
     {
       "id": "twoy",
-      "score": 8.05,
-      "raw_display": "4.610%",
+      "score": 8.45,
+      "raw_display": "4.690%",
       "note": "短端反映政策路径",
       "weight": 6
     },
     {
       "id": "fed",
-      "score": 9.35,
-      "raw_display": "2Y-Fed +0.61pp",
+      "score": 9.72,
+      "raw_display": "2Y-Fed +0.69pp",
       "note": "2Y与政策上限差作为代理",
       "weight": 8
     },
@@ -80,48 +80,48 @@
     },
     {
       "id": "riskoff",
-      "score": 0,
-      "raw_display": "1D basket +2.23%",
+      "score": 0.51,
+      "raw_display": "1D basket +1.24%",
       "note": "QQQ/IWM/ARKK/XBI平均",
       "weight": 5
     }
   ],
   "market": {
     "SPY": {
-      "display": "728.32 (+1.62%)"
+      "display": "732.92 (+0.63%)"
     },
     "QQQ": {
-      "display": "650.99 (+2.69%)"
+      "display": "658.15 (+1.10%)"
     },
     "HOOD": {
-      "display": "67.92 (+3.25%)"
+      "display": "69.31 (+2.05%)"
     },
     "ARKK": {
-      "display": "69.50 (+3.18%)"
+      "display": "71.47 (+2.83%)"
     },
     "SMH": {
-      "display": "440.06 (+4.17%)"
+      "display": "449.22 (+2.08%)"
     },
     "XBI": {
-      "display": "158.50 (+1.21%)"
+      "display": "160.26 (+1.11%)"
     },
     "IWM": {
-      "display": "273.79 (+1.83%)"
+      "display": "273.60 (-0.07%)"
     },
     "RSP": {
-      "display": "218.38 (+1.22%)"
+      "display": "217.70 (-0.31%)"
     },
     "VIX": {
-      "display": "26.80 (2026-11-26)",
-      "asof": "2026-11-26"
+      "display": "23.81 (2026-11-27)",
+      "asof": "2026-11-27"
     },
     "DGS10": {
-      "display": "4.850% (2026-11-25)",
-      "asof": "2026-11-25"
+      "display": "4.940% (2026-11-27)",
+      "asof": "2026-11-27"
     },
     "DGS2": {
-      "display": "4.610% (2026-11-25)",
-      "asof": "2026-11-25"
+      "display": "4.690% (2026-11-27)",
+      "asof": "2026-11-27"
     },
     "BRENT": {
       "display": "$91.80 (2026-11-24)",
