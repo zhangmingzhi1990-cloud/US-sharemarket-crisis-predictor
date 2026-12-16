@@ -1,73 +1,73 @@
 {
   "version": 2,
-  "updated_at": "2026-12-16T12:25:15.431387+00:00",
-  "updated_at_display": "2026-12-16 23:25 Sydney",
+  "updated_at": "2026-12-16T21:44:43.654995+00:00",
+  "updated_at_display": "2026-12-17 08:44 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: FRED（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 5.85,
-  "macro_score": 8.14,
-  "spec_score": 4.39,
+  "score": 6.65,
+  "macro_score": 7.19,
+  "spec_score": 6.3,
   "signals": [
     {
       "id": "hood",
-      "score": 5.55,
-      "raw_display": "HOOD 5D -3.10%",
+      "score": 10,
+      "raw_display": "HOOD 5D -13.11%",
       "note": "euphoria后的5日回撤",
       "weight": 14
     },
     {
       "id": "hoodqqq",
-      "score": 4.27,
-      "raw_display": "5D相对 -1.18%",
+      "score": 10,
+      "raw_display": "5D相对 -10.86%",
       "note": "HOOD相对QQQ越弱，风险越高",
       "weight": 14
     },
     {
       "id": "arkk",
-      "score": 3.38,
-      "raw_display": "高beta相对 -0.44%",
+      "score": 2.4,
+      "raw_display": "高beta相对 +0.68%",
       "note": "ARKK/SMH/XBI相对QQQ",
       "weight": 10
     },
     {
       "id": "breadth",
-      "score": 4.25,
-      "raw_display": "breadth相对 -1.07%",
+      "score": 4.84,
+      "raw_display": "breadth相对 -1.58%",
       "note": "RSP/SPY + IWM/QQQ代理",
       "weight": 10
     },
     {
       "id": "vix",
       "score": 4,
-      "raw_display": "24.61",
+      "raw_display": "25.40",
       "note": "低VIX与高宏观风险并存=complacency",
       "weight": 8
     },
     {
       "id": "oil",
-      "score": 8.27,
-      "raw_display": "Brent $101.36 / WTI $84.21",
+      "score": 4.67,
+      "raw_display": "Brent $83.33 / WTI $77.73",
       "note": "高油价增加通胀压力",
       "weight": 9
     },
     {
       "id": "teny",
-      "score": 8.36,
-      "raw_display": "4.860%",
+      "score": 8.23,
+      "raw_display": "4.840%",
       "note": "5%附近为关键阈值",
       "weight": 11
     },
     {
       "id": "twoy",
-      "score": 8.6,
-      "raw_display": "4.720%",
+      "score": 8.35,
+      "raw_display": "4.670%",
       "note": "短端反映政策路径",
       "weight": 6
     },
     {
       "id": "fed",
-      "score": 8.69,
-      "raw_display": "2Y-Fed +0.47pp",
+      "score": 8.46,
+      "raw_display": "2Y-Fed +0.42pp",
       "note": "2Y与政策上限差作为代理",
       "weight": 8
     },
@@ -80,56 +80,56 @@
     },
     {
       "id": "riskoff",
-      "score": 4.39,
-      "raw_display": "1D basket -0.70%",
+      "score": 0,
+      "raw_display": "1D basket +1.50%",
       "note": "QQQ/IWM/ARKK/XBI平均",
       "weight": 5
     }
   ],
   "market": {
     "SPY": {
-      "display": "697.43 (-1.11%)"
+      "display": "696.15 (+1.10%)"
     },
     "QQQ": {
-      "display": "631.80 (-1.37%)"
+      "display": "638.94 (+1.98%)"
     },
     "HOOD": {
-      "display": "66.95 (-0.27%)"
+      "display": "64.60 (+1.05%)"
     },
     "ARKK": {
-      "display": "69.12 (-0.25%)"
+      "display": "71.04 (+2.30%)"
     },
     "SMH": {
-      "display": "414.88 (-2.85%)"
+      "display": "432.29 (+5.54%)"
     },
     "XBI": {
-      "display": "155.89 (-0.28%)"
+      "display": "156.50 (+0.96%)"
     },
     "IWM": {
-      "display": "260.92 (-0.89%)"
+      "display": "258.54 (+0.77%)"
     },
     "RSP": {
-      "display": "210.23 (-0.79%)"
+      "display": "208.96 (+0.73%)"
     },
     "VIX": {
-      "display": "24.61 (2026-12-14)",
-      "asof": "2026-12-14"
+      "display": "25.40 (2026-12-15)",
+      "asof": "2026-12-15"
     },
     "DGS10": {
-      "display": "4.860% (2026-12-14)",
-      "asof": "2026-12-14"
+      "display": "4.840% (2026-12-15)",
+      "asof": "2026-12-15"
     },
     "DGS2": {
-      "display": "4.720% (2026-12-14)",
-      "asof": "2026-12-14"
+      "display": "4.670% (2026-12-15)",
+      "asof": "2026-12-15"
     },
     "BRENT": {
-      "display": "$101.36 (2026-12-08)",
-      "asof": "2026-12-08"
+      "display": "$83.33 (2026-12-15)",
+      "asof": "2026-12-15"
     },
     "WTI": {
-      "display": "$84.21 (2026-12-08)",
-      "asof": "2026-12-08"
+      "display": "$77.73 (2026-12-15)",
+      "asof": "2026-12-15"
     }
   }
 }
