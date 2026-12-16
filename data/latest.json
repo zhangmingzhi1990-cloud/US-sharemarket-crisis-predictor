@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "updated_at": "2026-12-15T05:08:48.883494+00:00",
-  "updated_at_display": "2026-12-15 16:08 Sydney",
+  "updated_at": "2026-12-16T01:12:38.862303+00:00",
+  "updated_at_display": "2026-12-16 12:12 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: FRED（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 5.88,
-  "macro_score": 8.21,
+  "score": 5.85,
+  "macro_score": 8.14,
   "spec_score": 4.39,
   "signals": [
     {
@@ -39,7 +39,7 @@
     {
       "id": "vix",
       "score": 4,
-      "raw_display": "23.25",
+      "raw_display": "24.61",
       "note": "低VIX与高宏观风险并存=complacency",
       "weight": 8
     },
@@ -52,22 +52,22 @@
     },
     {
       "id": "teny",
-      "score": 8.5,
-      "raw_display": "4.880%",
+      "score": 8.36,
+      "raw_display": "4.860%",
       "note": "5%附近为关键阈值",
       "weight": 11
     },
     {
       "id": "twoy",
-      "score": 8.7,
-      "raw_display": "4.740%",
+      "score": 8.6,
+      "raw_display": "4.720%",
       "note": "短端反映政策路径",
       "weight": 6
     },
     {
       "id": "fed",
-      "score": 8.79,
-      "raw_display": "2Y-Fed +0.49pp",
+      "score": 8.69,
+      "raw_display": "2Y-Fed +0.47pp",
       "note": "2Y与政策上限差作为代理",
       "weight": 8
     },
@@ -112,16 +112,16 @@
       "display": "210.23 (-0.79%)"
     },
     "VIX": {
-      "display": "23.25 (2026-12-11)",
-      "asof": "2026-12-11"
+      "display": "24.61 (2026-12-14)",
+      "asof": "2026-12-14"
     },
     "DGS10": {
-      "display": "4.880% (2026-12-11)",
-      "asof": "2026-12-11"
+      "display": "4.860% (2026-12-14)",
+      "asof": "2026-12-14"
     },
     "DGS2": {
-      "display": "4.740% (2026-12-11)",
-      "asof": "2026-12-11"
+      "display": "4.720% (2026-12-14)",
+      "asof": "2026-12-14"
     },
     "BRENT": {
       "display": "$101.36 (2026-12-08)",
