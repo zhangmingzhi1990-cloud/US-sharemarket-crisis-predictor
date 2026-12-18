@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "updated_at": "2026-12-17T21:13:46.624808+00:00",
-  "updated_at_display": "2026-12-18 08:13 Sydney",
+  "updated_at": "2026-12-18T00:37:50.551878+00:00",
+  "updated_at_display": "2026-12-18 11:37 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: FRED（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 4.71,
-  "macro_score": 7.19,
+  "score": 4.78,
+  "macro_score": 7.37,
   "spec_score": 3.12,
   "signals": [
     {
@@ -24,15 +24,15 @@
     },
     {
       "id": "arkk",
-      "score": 0.62,
-      "raw_display": "高beta相对 +2.72%",
+      "score": 0.59,
+      "raw_display": "高beta相对 +2.75%",
       "note": "ARKK/SMH/XBI相对QQQ",
       "weight": 10
     },
     {
       "id": "breadth",
-      "score": 7.23,
-      "raw_display": "breadth相对 -3.63%",
+      "score": 7.24,
+      "raw_display": "breadth相对 -3.64%",
       "note": "RSP/SPY + IWM/QQQ代理",
       "weight": 10
     },
@@ -52,22 +52,22 @@
     },
     {
       "id": "teny",
-      "score": 8.23,
-      "raw_display": "4.840%",
+      "score": 8.64,
+      "raw_display": "4.900%",
       "note": "5%附近为关键阈值",
       "weight": 11
     },
     {
       "id": "twoy",
-      "score": 8.35,
-      "raw_display": "4.670%",
+      "score": 8.55,
+      "raw_display": "4.710%",
       "note": "短端反映政策路径",
       "weight": 6
     },
     {
       "id": "fed",
-      "score": 8.46,
-      "raw_display": "2Y-Fed +0.42pp",
+      "score": 8.65,
+      "raw_display": "2Y-Fed +0.46pp",
       "note": "2Y与政策上限差作为代理",
       "weight": 8
     },
@@ -81,14 +81,14 @@
     {
       "id": "riskoff",
       "score": 0,
-      "raw_display": "1D basket +3.73%",
+      "raw_display": "1D basket +3.76%",
       "note": "QQQ/IWM/ARKK/XBI平均",
       "weight": 5
     }
   ],
   "market": {
     "SPY": {
-      "display": "719.05 (+3.29%)"
+      "display": "719.14 (+3.30%)"
     },
     "QQQ": {
       "display": "667.39 (+4.45%)"
@@ -97,31 +97,31 @@
       "display": "72.43 (+12.12%)"
     },
     "ARKK": {
-      "display": "74.92 (+5.46%)"
+      "display": "74.97 (+5.53%)"
     },
     "SMH": {
       "display": "468.28 (+8.33%)"
     },
     "XBI": {
-      "display": "160.48 (+2.54%)"
+      "display": "160.52 (+2.57%)"
     },
     "IWM": {
-      "display": "264.86 (+2.44%)"
+      "display": "264.92 (+2.47%)"
     },
     "RSP": {
-      "display": "212.63 (+1.76%)"
+      "display": "212.57 (+1.73%)"
     },
     "VIX": {
       "display": "23.77 (2026-12-16)",
       "asof": "2026-12-16"
     },
     "DGS10": {
-      "display": "4.840% (2026-12-15)",
-      "asof": "2026-12-15"
+      "display": "4.900% (2026-12-16)",
+      "asof": "2026-12-16"
     },
     "DGS2": {
-      "display": "4.670% (2026-12-15)",
-      "asof": "2026-12-15"
+      "display": "4.710% (2026-12-16)",
+      "asof": "2026-12-16"
     },
     "BRENT": {
       "display": "$83.33 (2026-12-15)",
