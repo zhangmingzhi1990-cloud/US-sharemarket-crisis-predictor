@@ -46,7 +46,13 @@
 - RSP
 
 ### 宏观
-使用 FRED 公共 CSV：
+使用 FRED 官方 API（免费 key）。2026 年 12 月起 FRED 的公共 CSV 下载（`fredgraph.csv`）对脚本请求返回 HTTP 403，所以需要在 GitHub 仓库中再添加一个 Actions secret：
+
+- `FRED_API_KEY` — 在 https://fredaccount.stlouisfed.org/apikeys 免费申请
+
+没有配置时，脚本仍会尝试旧的 CSV 下载，但大概率会被拒绝，数据会停在最后一次成功的快照。
+
+序列：
 - DGS10 — US 10Y
 - DGS2 — US 2Y
 - VIXCLS — VIX close

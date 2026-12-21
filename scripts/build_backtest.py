@@ -156,7 +156,7 @@ def summarize(rows: list[dict], horizon: int) -> dict:
 def main() -> None:
     today = datetime.now(timezone.utc).date()
     equity = {symbol: nasdaq_history(symbol, today) for symbol in SYMBOLS}
-    fred = fetch_fred()
+    fred = fetch_fred(start=(START - timedelta(days=550)).isoformat())  # CPI YoY needs 12 prior months
     macro_history = asof_series(fred)
     by_date = {symbol: {bar["date"]: i for i, bar in enumerate(bars)}
                for symbol, bars in equity.items()}

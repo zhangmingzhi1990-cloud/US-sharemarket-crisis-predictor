@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import os,json,csv,io,statistics,subprocess,urllib.request,urllib.parse,zipfile
+import os,json,csv,io,statistics,time,http.cookiejar,urllib.request,urllib.parse,zipfile
 from pathlib import Path
-from datetime import date,datetime,timezone
+from datetime import date,datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
 
 ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data'; LATEST=DATA/'latest.json'; HISTORY=DATA/'history.json'; OVERRIDES=DATA/'manual_overrides.json'
@@ -13,9 +13,14 @@ FRED_IDS={'DGS10':'DGS10','DGS2':'DGS2','VIX':'VIXCLS','BRENT':'DCOILBRENTEU','W
 
 def clamp(x,lo=0,hi=10): return max(lo,min(hi,float(x)))
 def lin(x,a,b,lo=0,hi=10): return lo+(hi-lo)*(x-a)/(b-a)
-def req_json(url,headers=None):
+FRED_API='https://api.stlouisfed.org/fred/series/observations'
+FRED_SITE='https://fred.stlouisfed.org/'
+FRED_CSV=FRED_SITE+'graph/fredgraph.csv'
+BROWSER_UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+
+def req_json(url,headers=None,timeout=20):
     r=urllib.request.Request(url,headers=headers or {'User-Agent':'Mozilla/5.0 correction-index'})
-    with urllib.request.urlopen(r,timeout=20) as x:return json.loads(x.read().decode())
+    with urllib.request.urlopen(r,timeout=timeout) as x:return json.loads(x.read().decode())
 def yahoo_bars(symbol):
     u=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1mo&interval=1d&includePrePost=false"
     j=req_json(u); r=j['chart']['result'][0]; q=r['indicators']['quote'][0]; out=[]
@@ -48,32 +53,58 @@ def parse_fred_csv(text,series):
             raw=row.get(sid)
             if raw and raw!='.':
                 series[sid].append((observed,float(raw)))
-def fetch_fred():
-    ids=list(FRED_IDS.values());url='https://fred.stlouisfed.org/graph/fredgraph.csv?'+urllib.parse.urlencode({'id':','.join(ids)})
-    for attempt in range(2):
+def validate_fred(series):
+    today=datetime.now(timezone.utc).date()
+    for sid,rows in series.items():
+        rows.sort(key=lambda row:row[0])
+        if len(rows)<(13 if sid=='CPILFESL' else 1):raise ValueError('Missing FRED observations for '+sid)
+        age=(today-date.fromisoformat(rows[-1][0])).days
+        # Monthly CPI is dated the 1st and published ~6 weeks later, so the newest print is routinely
+        # 70-75 days old just before the next release; allow headroom for release delays.
+        if age<0 or age>(100 if sid=='CPILFESL' else 10):raise ValueError(f'Stale FRED observations for {sid}: {rows[-1][0]}')
+    return series
+def fred_api_series(sid,key,start):
+    # Official FRED API (free key). Since Dec 2026 fredgraph.csv answers scripted requests with HTTP 403.
+    params={'series_id':sid,'api_key':key,'file_type':'json','sort_order':'asc'}
+    if start:params['observation_start']=start
+    url=FRED_API+'?'+urllib.parse.urlencode(params); err=None
+    for attempt in range(3):
         try:
-            if attempt==0:
-                request=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 correction-index'})
-                with urllib.request.urlopen(request,timeout=15) as response:payload=response.read()
-            else:
-                payload=subprocess.run(['curl','-fsSL','--connect-timeout','10','--max-time','60',url],check=True,capture_output=True,timeout=70).stdout
-            series={sid:[] for sid in ids}
-            if zipfile.is_zipfile(io.BytesIO(payload)):
-                with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-                    for name in archive.namelist():
-                        if name.lower().endswith('.csv'):
-                            parse_fred_csv(archive.read(name).decode('utf-8-sig'),series)
-            else:
-                parse_fred_csv(payload.decode('utf-8-sig'),series)
-            today=datetime.now(timezone.utc).date()
-            for sid,rows in series.items():
-                if len(rows)<(13 if sid=='CPILFESL' else 1):raise ValueError('Missing FRED observations for '+sid)
-                age=(today-date.fromisoformat(rows[-1][0])).days
-                if age<0 or age>(75 if sid=='CPILFESL' else 10):raise ValueError(f'Stale FRED observations for {sid}: {rows[-1][0]}')
-            return series
-        except Exception as e:
-            if attempt==1:raise RuntimeError('FRED data unavailable; keeping the last published snapshot') from e
-            print(f'FRED attempt {attempt+1} failed:',e)
+            j=req_json(url,timeout=30)
+            return [(o['date'],float(o['value'])) for o in j.get('observations',[]) if o.get('value') not in (None,'','.')]
+        except Exception as e:  # never print the URL: it contains the API key
+            err=e; time.sleep(3*(attempt+1))
+    raise RuntimeError(f'{sid}: {type(err).__name__}: {err}')
+def fred_csv_series(ids):
+    # Keyless fallback. FRED's CDN now wants a site cookie and a Referer; this may still be refused from CI.
+    opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    base={'User-Agent':BROWSER_UA,'Accept-Language':'en-US,en;q=0.9'}
+    try:opener.open(urllib.request.Request(FRED_SITE+'series/'+ids[0],headers={**base,'Accept':'text/html'}),timeout=15).read()
+    except Exception as e:print('FRED warm-up failed:',e)
+    url=FRED_CSV+'?'+urllib.parse.urlencode({'id':','.join(ids)})
+    request=urllib.request.Request(url,headers={**base,'Accept':'*/*','Referer':FRED_SITE+'series/'+ids[0]})
+    with opener.open(request,timeout=30) as response:payload=response.read()
+    series={sid:[] for sid in ids}
+    if zipfile.is_zipfile(io.BytesIO(payload)):
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            for name in archive.namelist():
+                if name.lower().endswith('.csv'):
+                    parse_fred_csv(archive.read(name).decode('utf-8-sig'),series)
+    else:
+        parse_fred_csv(payload.decode('utf-8-sig'),series)
+    return series
+def fetch_fred(start=None):
+    ids=list(FRED_IDS.values()); key=os.getenv('FRED_API_KEY','').strip(); errors=[]
+    if start is None:start=(datetime.now(timezone.utc).date()-timedelta(days=800)).isoformat()
+    if key:
+        try:return validate_fred({sid:fred_api_series(sid,key,start) for sid in ids})
+        except Exception as e:print('FRED API failed:',e);errors.append(f'API: {e}')
+    else:
+        print('FRED_API_KEY is not set; trying the keyless CSV download (often blocked with HTTP 403).')
+    try:return validate_fred(fred_csv_series(ids))
+    except Exception as e:print('FRED CSV failed:',e);errors.append(f'CSV: {e}')
+    hint='' if key else ' Add a free FRED API key as the FRED_API_KEY repository secret.'
+    raise RuntimeError('FRED data unavailable; keeping the last published snapshot.'+hint+' ('+' | '.join(errors)+')')
 def last(rows):return rows[-1]['c'] if rows else None
 def pct(rows,d=1):
     if len(rows)<d+1:return None

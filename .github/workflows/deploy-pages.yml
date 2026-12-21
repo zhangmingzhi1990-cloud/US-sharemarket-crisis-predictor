@@ -14,22 +14,20 @@ permissions:
   pages: write
   id-token: write
 
+# One deployment at a time; queued runs collapse to the newest. In-progress deployments are
+# never cancelled (GitHub's recommended setting; cancelling mid-deploy can orphan the artifact).
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
-      - uses: actions/configure-pages@v5
       - name: Prepare public site
         run: |
           mkdir -p public/data
@@ -38,6 +36,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+
+  # Deploying in a separate job gives the uploaded artifact time to register, which avoids the
+  # intermittent 'No artifacts named "github-pages" were found' failures.
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@v5
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
