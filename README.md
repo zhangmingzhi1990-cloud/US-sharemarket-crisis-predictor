@@ -7,7 +7,7 @@
 `.github/workflows/update-data.yml` 每小时运行一次：
 
 1. 抓取股票 / ETF 行情
-2. 抓取 FRED 宏观数据
+2. 抓取宏观数据（官方公开来源，不需要 key）
 3. 计算各信号 0–10 分
 4. 写入 `data/latest.json`
 5. 追加 `data/history.json`
@@ -17,9 +17,9 @@
 
 ## 历史回测
 
-`.github/workflows/update-backtest.yml` 每天重算 `data/backtest.json`。脚本从 Nasdaq 获取 SPY、QQQ、HOOD、ARKK、SMH、XBI、IWM、RSP 的历史日收盘价，从 FRED 获取全部宏观因子的历史观测值，沿用 `scripts/update_data.py` 的 11 因子评分规则逐日重建指数（不使用当前手动覆盖）。网页将指数与首日归一化为 100 的 SPY 并列显示。
+`.github/workflows/update-backtest.yml` 每天重算 `data/backtest.json`。脚本从 Nasdaq 获取 SPY、QQQ、HOOD、ARKK、SMH、XBI、IWM、RSP 的历史日收盘价，从下文的官方来源获取全部宏观因子的历史观测值，沿用 `scripts/update_data.py` 的 11 因子评分规则逐日重建指数（不使用当前手动覆盖）。网页将指数与首日归一化为 100 的 SPY 并列显示。
 
-为避免明显的未来数据泄漏，日度 FRED 因子假设滞后 1 天、油价滞后 3 天、核心 CPI 滞后 45 天后才可使用。真实历史发布时间并未逐项重建，FRED 历史值也可能已经修订，所以这仍是回溯近似，不是严格的 point-in-time 回测。
+为避免明显的未来数据泄漏，日度宏观因子假设滞后 1 天、油价滞后 3 天、核心 CPI 滞后 45 天后才可使用。真实历史发布时间并未逐项重建，宏观历史值也可能已经修订，所以这仍是回溯近似，不是严格的 point-in-time 回测。
 
 预测检验分别查看指数与未来 5、10、20 个交易日收益率及最大收盘跌幅的相关性，以及识别未来 ≥5% 跌幅的 AUC、≥7 分后的事件比例。未来窗口重叠，样本并非独立；模型权重和阈值是在样本期后制定，也不能把回测当作样本外验证。详情和每日因子分数见 `data/backtest.json`。
 
@@ -46,22 +46,17 @@
 - RSP
 
 ### 宏观
-使用 FRED 官方 API（免费 key）。2026 年 12 月起 FRED 的公共 CSV 下载（`fredgraph.csv`）对脚本请求返回 HTTP 403，所以需要在 GitHub 仓库中再添加一个 Actions secret：
+直接读取各官方机构的公开数据，不需要任何 key（序列名沿用 FRED 的代号）：
 
-- `FRED_API_KEY` — 在 https://fredaccount.stlouisfed.org/apikeys 免费申请
+- DGS10 / DGS2 — US 10Y / 2Y：美国财政部每日收益率曲线
+- VIXCLS — VIX close：CBOE
+- DCOILBRENTEU / DCOILWTICO — Brent / WTI spot：EIA（每周三左右更新一次）
+- DFEDTARU — Fed target upper bound：纽约联储
+- CPILFESL — Core CPI：BLS。最近一次成功下载保存在 `data/core_cpi.json`，BLS 限流时使用
 
-没有配置时，脚本仍会尝试旧的 CSV 下载，但大概率会被拒绝，数据会停在最后一次成功的快照。
+可选：在 Actions secrets 中添加 `FRED_API_KEY`（https://fredaccount.stlouisfed.org/apikeys 免费申请）后会优先使用 FRED API，失败时自动回到上面的来源。FRED 的免 key CSV 下载从 2026 年 12 月起会拒绝脚本请求，已不再使用。
 
-序列：
-- DGS10 — US 10Y
-- DGS2 — US 2Y
-- VIXCLS — VIX close
-- DCOILBRENTEU — Brent spot
-- DCOILWTICO — WTI spot
-- DFEDTARU — Fed target upper bound
-- CPILFESL — Core CPI
-
-注意：GitHub Action 是每小时重算，但 FRED 中的收益率、油价、VIX、CPI 本身可能是日频/月频，并不代表每小时都会改变。
+注意：GitHub Action 是每小时重算，但收益率、油价、VIX、CPI 本身可能是日频/月频，并不代表每小时都会改变。
 
 ## 模型
 

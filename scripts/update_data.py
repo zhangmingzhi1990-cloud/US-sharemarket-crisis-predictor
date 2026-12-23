@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import os,json,csv,io,statistics,time,http.cookiejar,urllib.request,urllib.parse,zipfile
+import os,json,csv,io,re,statistics,time,urllib.error,urllib.request,urllib.parse
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
 
-ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data'; LATEST=DATA/'latest.json'; HISTORY=DATA/'history.json'; OVERRIDES=DATA/'manual_overrides.json'
+ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data'; LATEST=DATA/'latest.json'; HISTORY=DATA/'history.json'; OVERRIDES=DATA/'manual_overrides.json'; CPI_CACHE=DATA/'core_cpi.json'
 SYMBOLS=['SPY','QQQ','HOOD','ARKK','SMH','XBI','IWM','RSP']
 WEIGHTS={'hood':14,'hoodqqq':14,'arkk':10,'breadth':10,'vix':8,'oil':9,'teny':11,'twoy':6,'fed':8,'cpi':5,'riskoff':5}
 MACRO_IDS={'oil','teny','twoy','fed','cpi'}; SPEC_IDS={'hood','hoodqqq','arkk','breadth','vix','riskoff'}
@@ -14,9 +14,14 @@ FRED_IDS={'DGS10':'DGS10','DGS2':'DGS2','VIX':'VIXCLS','BRENT':'DCOILBRENTEU','W
 def clamp(x,lo=0,hi=10): return max(lo,min(hi,float(x)))
 def lin(x,a,b,lo=0,hi=10): return lo+(hi-lo)*(x-a)/(b-a)
 FRED_API='https://api.stlouisfed.org/fred/series/observations'
-FRED_SITE='https://fred.stlouisfed.org/'
-FRED_CSV=FRED_SITE+'graph/fredgraph.csv'
-BROWSER_UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+SITE_UA='us-sharemarket-crisis-predictor/1.0 (+https://github.com/zhangmingzhi1990-cloud/US-sharemarket-crisis-predictor)'
+TREASURY_CSV='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv'
+CBOE_VIX='https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv'
+NYFED_EFFR='https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json?startDate={a}&endDate={b}&type=rate'
+EIA_DAILY='https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s={sid}&f=D'
+BLS_API='https://api.bls.gov/publicAPI/v1/timeseries/data/'
+CORE_CPI_BLS='CUSR0000SA0L1E'; CPI_FIRST_YEAR=2019
+MAX_AGE_DAYS={'CPILFESL':100,'DCOILBRENTEU':14,'DCOILWTICO':14}  # everything else: 10
 
 def req_json(url,headers=None,timeout=20):
     r=urllib.request.Request(url,headers=headers or {'User-Agent':'Mozilla/5.0 correction-index'})
@@ -45,26 +50,19 @@ def fetch_equities():
     missing=[s for s in SYMBOLS if len(out[s])<7]
     if missing:raise RuntimeError('Incomplete equity data: '+', '.join(missing))
     return out,'Yahoo fallback'
-def parse_fred_csv(text,series):
-    for row in csv.DictReader(io.StringIO(text.lstrip('\ufeff'))):
-        observed=row.get('observation_date') or row.get('DATE')
-        if not observed:continue
-        for sid in series:
-            raw=row.get(sid)
-            if raw and raw!='.':
-                series[sid].append((observed,float(raw)))
 def validate_fred(series):
     today=datetime.now(timezone.utc).date()
     for sid,rows in series.items():
         rows.sort(key=lambda row:row[0])
-        if len(rows)<(13 if sid=='CPILFESL' else 1):raise ValueError('Missing FRED observations for '+sid)
+        if len(rows)<(13 if sid=='CPILFESL' else 1):raise ValueError('Missing observations for '+sid)
         age=(today-date.fromisoformat(rows[-1][0])).days
         # Monthly CPI is dated the 1st and published ~6 weeks later, so the newest print is routinely
-        # 70-75 days old just before the next release; allow headroom for release delays.
-        if age<0 or age>(100 if sid=='CPILFESL' else 10):raise ValueError(f'Stale FRED observations for {sid}: {rows[-1][0]}')
+        # 70-75 days old just before the next release; EIA publishes daily oil prices once a week and
+        # slips around holidays. Allow headroom for both.
+        if age<0 or age>MAX_AGE_DAYS.get(sid,10):raise ValueError(f'Stale observations for {sid}: {rows[-1][0]}')
     return series
 def fred_api_series(sid,key,start):
-    # Official FRED API (free key). Since Dec 2026 fredgraph.csv answers scripted requests with HTTP 403.
+    # Official FRED API; only used when the optional FRED_API_KEY secret is set.
     params={'series_id':sid,'api_key':key,'file_type':'json','sort_order':'asc'}
     if start:params['observation_start']=start
     url=FRED_API+'?'+urllib.parse.urlencode(params); err=None
@@ -75,36 +73,77 @@ def fred_api_series(sid,key,start):
         except Exception as e:  # never print the URL: it contains the API key
             err=e; time.sleep(3*(attempt+1))
     raise RuntimeError(f'{sid}: {type(err).__name__}: {err}')
-def fred_csv_series(ids):
-    # Keyless fallback. FRED's CDN now wants a site cookie and a Referer; this may still be refused from CI.
-    opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-    base={'User-Agent':BROWSER_UA,'Accept-Language':'en-US,en;q=0.9'}
-    try:opener.open(urllib.request.Request(FRED_SITE+'series/'+ids[0],headers={**base,'Accept':'text/html'}),timeout=15).read()
-    except Exception as e:print('FRED warm-up failed:',e)
-    url=FRED_CSV+'?'+urllib.parse.urlencode({'id':','.join(ids)})
-    request=urllib.request.Request(url,headers={**base,'Accept':'*/*','Referer':FRED_SITE+'series/'+ids[0]})
-    with opener.open(request,timeout=30) as response:payload=response.read()
-    series={sid:[] for sid in ids}
-    if zipfile.is_zipfile(io.BytesIO(payload)):
-        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
-            for name in archive.namelist():
-                if name.lower().endswith('.csv'):
-                    parse_fred_csv(archive.read(name).decode('utf-8-sig'),series)
-    else:
-        parse_fred_csv(payload.decode('utf-8-sig'),series)
-    return series
-def fetch_fred(start=None):
-    ids=list(FRED_IDS.values()); key=os.getenv('FRED_API_KEY','').strip(); errors=[]
+def get_text(url,data=None,timeout=40,tries=3):
+    headers={'User-Agent':SITE_UA}
+    if data is not None:headers['Content-Type']='application/json'
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url,data=data,headers=headers),timeout=timeout) as x:return x.read().decode('utf-8-sig','replace')
+        except urllib.error.HTTPError as e:
+            if e.code==404 or attempt==tries-1:raise
+        except Exception:
+            if attempt==tries-1:raise
+        time.sleep(4*(attempt+1))
+def us_date(text):return datetime.strptime(text.strip(),'%m/%d/%Y').date().isoformat()
+def treasury_yields(start):
+    # US Treasury daily par yield curve: the original source of FRED's DGS10 / DGS2.
+    ten,two=[],[]; this_year=datetime.now(timezone.utc).year
+    for year in range(int(start[:4]),this_year+1):
+        try:text=get_text(TREASURY_CSV.format(y=year))
+        except urllib.error.HTTPError as e:
+            if e.code==404 and year==this_year:continue  # no file until the first trading day of January
+            raise
+        for row in csv.DictReader(io.StringIO(text)):
+            for col,out in (('10 Yr',ten),('2 Yr',two)):
+                if row.get(col):out.append((us_date(row['Date']),float(row[col])))
+    return ten,two
+def cboe_vix():
+    return [(us_date(r['DATE']),float(r['CLOSE'])) for r in csv.DictReader(io.StringIO(get_text(CBOE_VIX))) if r.get('CLOSE')]
+def nyfed_target_upper(start):
+    j=json.loads(get_text(NYFED_EFFR.format(a=start,b=datetime.now(timezone.utc).date().isoformat())))
+    return [(r['effectiveDate'],float(r['targetRateTo'])) for r in j['refRates'] if r.get('targetRateTo') not in (None,'')]
+def eia_spot(sid):
+    # One table row per week: a "2026 Dec-21 to Dec-25" label followed by Mon-Fri cells.
+    out=[]; html=get_text(EIA_DAILY.format(sid=sid))
+    for year,mon,day,cells in re.findall(r"class='B6'>(?:&nbsp;|\s)*(\d{4}) (\w{3})-\s*(\d+) to [^<]*</td>(.*?)</tr>",html,re.S):
+        monday=datetime.strptime(f'{year} {mon} {day}','%Y %b %d').date()
+        for i,cell in enumerate(re.findall(r"class='B3'>([^<]*)</td>",cells)):
+            try:out.append(((monday+timedelta(days=i)).isoformat(),float(cell.replace(',',''))))
+            except ValueError:pass  # holiday / not yet published
+    return out
+def bls_core_cpi():
+    # Keyless BLS access is limited to 25 requests a day per IP and CI runners share IPs, so the last good
+    # download is committed to data/core_cpi.json and BLS is only asked once a newer month can be out
+    # (month M is dated the 1st; M+1 is released ~70 days later). validate_fred rejects an outdated file.
+    cached=[(d,float(v)) for d,v in loadj(CPI_CACHE,[])]
+    if cached and (datetime.now(timezone.utc).date()-date.fromisoformat(cached[-1][0])).days<68:return cached
+    try:
+        out=[]; this_year=datetime.now(timezone.utc).year
+        for first in range(CPI_FIRST_YEAR,this_year+1,10):
+            body=json.dumps({'seriesid':[CORE_CPI_BLS],'startyear':str(first),'endyear':str(min(first+9,this_year))}).encode()
+            j=json.loads(get_text(BLS_API,data=body))
+            if j.get('status')!='REQUEST_SUCCEEDED':raise RuntimeError(f"BLS {j.get('status')}: {j.get('message')}")
+            for r in j['Results']['series'][0]['data']:
+                if re.fullmatch(r'M(0[1-9]|1[0-2])',r['period']) and r['value'] not in ('-',''):out.append((f"{r['year']}-{r['period'][1:]}-01",float(r['value'])))
+        out.sort()
+        if len(out)<13:raise RuntimeError('BLS returned too few observations')
+        CPI_CACHE.write_text('[\n'+',\n'.join(json.dumps(row) for row in out)+'\n]\n'); return out
+    except Exception as e:
+        if not cached:raise
+        print(f'BLS unavailable ({e}); using the saved core CPI series up to {cached[-1][0]}'); return cached
+def official_series(start):
+    # The agencies FRED itself republishes, read directly; no API key needed.
+    ten,two=treasury_yields(start)
+    series={'DGS10':ten,'DGS2':two,'VIXCLS':cboe_vix(),'DCOILBRENTEU':eia_spot('RBRTE'),'DCOILWTICO':eia_spot('RWTC'),'DFEDTARU':nyfed_target_upper(start),'CPILFESL':bls_core_cpi()}
+    return {sid:[row for row in rows if row[0]>=start] for sid,rows in series.items()}
+def fetch_macro(start=None):
+    """Return ({FRED series id: [(date, value), ...]}, source label)."""
     if start is None:start=(datetime.now(timezone.utc).date()-timedelta(days=800)).isoformat()
+    key=os.getenv('FRED_API_KEY','').strip()
     if key:
-        try:return validate_fred({sid:fred_api_series(sid,key,start) for sid in ids})
-        except Exception as e:print('FRED API failed:',e);errors.append(f'API: {e}')
-    else:
-        print('FRED_API_KEY is not set; trying the keyless CSV download (often blocked with HTTP 403).')
-    try:return validate_fred(fred_csv_series(ids))
-    except Exception as e:print('FRED CSV failed:',e);errors.append(f'CSV: {e}')
-    hint='' if key else ' Add a free FRED API key as the FRED_API_KEY repository secret.'
-    raise RuntimeError('FRED data unavailable; keeping the last published snapshot.'+hint+' ('+' | '.join(errors)+')')
+        try:return validate_fred({sid:fred_api_series(sid,key,start) for sid in FRED_IDS.values()}),'FRED'
+        except Exception as e:print('FRED API failed, using the original sources instead:',e)
+    return validate_fred(official_series(start)),'美国财政部 / 纽约联储 / EIA / BLS / CBOE'
 def last(rows):return rows[-1]['c'] if rows else None
 def pct(rows,d=1):
     if len(rows)<d+1:return None
@@ -149,7 +188,7 @@ def build(eq,m,overrides):
     return out
 
 def main():
-    DATA.mkdir(exist_ok=True); eq,provider=fetch_equities(); fred=fetch_fred()
+    DATA.mkdir(exist_ok=True); eq,provider=fetch_equities(); fred,macro_source=fetch_macro()
     m={k:fred[sid][-1][1] for k,sid in FRED_IDS.items() if k!='CORE_CPI'}
     m['CORE_CPI_YOY']=core_cpi_yoy(fred)
     signals=build(eq,m,loadj(OVERRIDES,{'signals':{}})); total=sum(s['score']*s['weight'] for s in signals)/100
@@ -160,6 +199,6 @@ def main():
     for key,display in {'VIX':fn(m['VIX']),'DGS10':fn(m['DGS10'],3,s='%'),'DGS2':fn(m['DGS2'],3,s='%'),'BRENT':fn(m['BRENT'],2,'$'),'WTI':fn(m['WTI'],2,'$')}.items():
         observed=fred[FRED_IDS[key]][-1][0]
         market[key]={'display':f'{display} ({observed})','asof':observed}
-    payload={'version':2,'updated_at':now.isoformat(),'updated_at_display':syd.strftime('%Y-%m-%d %H:%M Sydney'),'freshness':'自动更新' if provider=='Alpaca' else '自动更新 · 后备行情','provider_note':f'股票/ETF: {provider}；宏观: FRED（括号内为数据日期）。GitHub Action 每小时重算。','score':round(total,2),'macro_score':round(sub(MACRO_IDS),2),'spec_score':round(sub(SPEC_IDS),2),'signals':signals,'market':market}
+    payload={'version':2,'updated_at':now.isoformat(),'updated_at_display':syd.strftime('%Y-%m-%d %H:%M Sydney'),'freshness':'自动更新' if provider=='Alpaca' else '自动更新 · 后备行情','provider_note':f'股票/ETF: {provider}；宏观: {macro_source}（括号内为数据日期）。GitHub Action 每小时重算。','score':round(total,2),'macro_score':round(sub(MACRO_IDS),2),'spec_score':round(sub(SPEC_IDS),2),'signals':signals,'market':market}
     LATEST.write_text(json.dumps(payload,ensure_ascii=False,indent=2)); hist=loadj(HISTORY,[]); hist.append({'updated_at':now.isoformat(),'score':payload['score'],'macro_score':payload['macro_score'],'spec_score':payload['spec_score']}); HISTORY.write_text(json.dumps(hist[-1000:],ensure_ascii=False,indent=2)); print(json.dumps({'score':payload['score'],'provider':provider,'updated':payload['updated_at_display']},ensure_ascii=False))
 if __name__=='__main__':main()

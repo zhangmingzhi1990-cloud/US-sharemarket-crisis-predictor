@@ -2,7 +2,7 @@
 """Reconstruct the published index from daily, publicly available inputs.
 
 This is a retrospective *approximation*, not a point-in-time trading record:
-FRED historical observations can be revised and the index rules were defined
+Historical macro observations can be revised and the index rules were defined
 after much of this sample.  Publication lags below prevent the most obvious
 look-ahead from observation dates, but they are not exact release timestamps.
 """
@@ -18,7 +18,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from update_data import FRED_IDS, MACRO_IDS, SPEC_IDS, SYMBOLS, build, fetch_fred
+from update_data import FRED_IDS, MACRO_IDS, SPEC_IDS, SYMBOLS, build, fetch_macro
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -156,7 +156,7 @@ def summarize(rows: list[dict], horizon: int) -> dict:
 def main() -> None:
     today = datetime.now(timezone.utc).date()
     equity = {symbol: nasdaq_history(symbol, today) for symbol in SYMBOLS}
-    fred = fetch_fred(start=(START - timedelta(days=550)).isoformat())  # CPI YoY needs 12 prior months
+    fred, macro_source = fetch_macro(start=(START - timedelta(days=550)).isoformat())  # CPI YoY needs 12 prior months
     macro_history = asof_series(fred)
     by_date = {symbol: {bar["date"]: i for i, bar in enumerate(bars)}
                for symbol, bars in equity.items()}
@@ -191,11 +191,11 @@ def main() -> None:
         "start_date": rows[0]["date"],
         "end_date": rows[-1]["date"],
         "benchmark": "SPY daily close (price-only, not total return)",
-        "method": "Existing 11-factor index, recomputed at each daily close; no manual overrides. FRED daily inputs lagged 1 calendar day, oil 3 days, core CPI 45 days. Future drop = largest close-to-close decline from signal-day close over the next N trading days.",
-        "limitations": "Retrospective/in-sample approximation. Historical FRED values can be revised; exact original release timestamps are not reconstructed; current weights/thresholds were set after much of this period; forward windows overlap. Correlation is not proof of predictive power.",
+        "method": "Existing 11-factor index, recomputed at each daily close; no manual overrides. Daily macro inputs lagged 1 calendar day, oil 3 days, core CPI 45 days. Future drop = largest close-to-close decline from signal-day close over the next N trading days.",
+        "limitations": "Retrospective/in-sample approximation. Historical macro values can be revised; exact original release timestamps are not reconstructed; current weights/thresholds were set after much of this period; forward windows overlap. Correlation is not proof of predictive power.",
         "sources": {
             "equities": "https://www.nasdaq.com/market-activity/etf/spy/historical",
-            "macro": "https://fred.stlouisfed.org/",
+            "macro": macro_source,
             "factor_model": "scripts/update_data.py",
         },
         "metrics": {str(horizon): summarize(rows, horizon) for horizon in HORIZONS},

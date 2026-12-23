@@ -36,11 +36,11 @@ jobs:
         run: |
           git config user.name "correction-index-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/latest.json data/history.json
+          git add data/latest.json data/history.json data/core_cpi.json
           if git diff --cached --quiet; then
             echo "No data changes"
           else
             git commit -m "chore: update correction index data"
-            git pull --rebase origin main
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           fi
