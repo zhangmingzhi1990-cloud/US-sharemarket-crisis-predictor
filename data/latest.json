@@ -1,38 +1,121 @@
 {
   "version": 2,
-  "updated_at": "2026-12-23T23:32:03.734488+00:00",
-  "updated_at_display": "2026-12-24 10:32 Sydney",
+  "updated_at": "2026-12-23T23:48:00.856378+00:00",
+  "updated_at_display": "2026-12-24 10:48 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 5.14,
+  "score": 4.97,
   "macro_score": 8.33,
-  "spec_score": 3.1,
+  "spec_score": 2.83,
+  "short_term": {
+    "asof": "2026-12-23",
+    "spy_close": 734.44,
+    "horizon_days": 10,
+    "drop_pct": 3.0,
+    "probability": 0.1972,
+    "base_rate": 0.1884,
+    "band": "normal",
+    "band_rate": 0.1757,
+    "auc": 0.672,
+    "validated_from": "2014-01-02",
+    "bands": [
+      {
+        "id": "low",
+        "from": 0.0,
+        "to": 0.12,
+        "days": 1403,
+        "rate": 0.1033
+      },
+      {
+        "id": "normal",
+        "from": 0.12,
+        "to": 0.2,
+        "days": 1053,
+        "rate": 0.1757
+      },
+      {
+        "id": "elevated",
+        "from": 0.2,
+        "to": 0.3,
+        "days": 428,
+        "rate": 0.2921
+      },
+      {
+        "id": "high",
+        "from": 0.3,
+        "to": 1.0,
+        "days": 370,
+        "rate": 0.427
+      }
+    ],
+    "technical_weight": 0.677,
+    "technical_effect": -2.13,
+    "trend_effect": 4.19,
+    "factors": [
+      {
+        "id": "vix",
+        "group": "technical",
+        "display": "15.68",
+        "effect": -2.54
+      },
+      {
+        "id": "atr",
+        "group": "technical",
+        "display": "1.66%",
+        "effect": 1.82
+      },
+      {
+        "id": "rsi",
+        "group": "technical",
+        "display": "54",
+        "effect": 0.43
+      },
+      {
+        "id": "ma50",
+        "group": "technical",
+        "display": "-0.6%",
+        "effect": -2.02
+      },
+      {
+        "id": "policy_gap",
+        "group": "trend",
+        "display": "+0.60pp",
+        "effect": 4.05
+      },
+      {
+        "id": "oil",
+        "group": "trend",
+        "display": "+0.1%",
+        "effect": 0.16
+      }
+    ]
+  },
   "signals": [
     {
       "id": "hood",
       "score": 0,
-      "raw_display": "HOOD 5D +18.50%",
+      "raw_display": "HOOD 5D +17.28%",
       "note": "euphoria后的5日回撤",
       "weight": 14
     },
     {
       "id": "hoodqqq",
       "score": 0,
-      "raw_display": "5D相对 +10.41%",
+      "raw_display": "5D相对 +11.28%",
       "note": "HOOD相对QQQ越弱，风险越高",
       "weight": 14
     },
     {
       "id": "arkk",
-      "score": 3.62,
-      "raw_display": "高beta相对 -0.71%",
+      "score": 4.48,
+      "raw_display": "高beta相对 -1.69%",
       "note": "ARKK/SMH/XBI相对QQQ",
       "weight": 10
     },
     {
       "id": "breadth",
-      "score": 6.87,
-      "raw_display": "breadth相对 -3.31%",
+      "score": 5.87,
+      "raw_display": "breadth相对 -2.46%",
       "note": "RSP/SPY + IWM/QQQ代理",
       "weight": 10
     },
@@ -80,36 +163,36 @@
     },
     {
       "id": "riskoff",
-      "score": 4.01,
-      "raw_display": "1D basket -0.50%",
+      "score": 0.97,
+      "raw_display": "1D basket +1.02%",
       "note": "QQQ/IWM/ARKK/XBI平均",
       "weight": 5
     }
   ],
   "market": {
     "SPY": {
-      "display": "734.44 (+0.40%)"
+      "display": "734.44 (+0.79%)"
     },
     "QQQ": {
-      "display": "677.26 (-0.11%)"
+      "display": "677.26 (+1.21%)"
     },
     "HOOD": {
-      "display": "75.76 (+0.95%)"
+      "display": "75.76 (+0.60%)"
     },
     "ARKK": {
-      "display": "76.74 (-0.98%)"
+      "display": "76.74 (+1.36%)"
     },
     "SMH": {
-      "display": "451.68 (-3.06%)"
+      "display": "451.68 (+1.76%)"
     },
     "XBI": {
-      "display": "157.14 (-0.62%)"
+      "display": "157.14 (+1.05%)"
     },
     "IWM": {
-      "display": "266.77 (-0.31%)"
+      "display": "266.77 (+0.45%)"
     },
     "RSP": {
-      "display": "216.06 (+0.59%)"
+      "display": "216.06 (+0.72%)"
     },
     "VIX": {
       "display": "17.35 (2026-12-22)",
