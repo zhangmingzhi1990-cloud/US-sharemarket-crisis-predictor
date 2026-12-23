@@ -153,9 +153,16 @@ def fn(x,n=2,p='',s=''):return '—' if x is None else f'{p}{x:.{n}f}{s}'
 def loadj(p,d):
     try:return json.loads(p.read_text())
     except:return d
-def core_cpi_yoy(series):
-    v=series['CPILFESL']
-    return (v[-1][1]/v[-13][1]-1)*100
+def cpi_yoy(rows):
+    # Match the same calendar month a year earlier instead of counting 12 rows back: BLS never published
+    # October 2025, so counting rows compared 13 months. A month without a base is skipped (BLS gives no
+    # 12-month change for it either) and the previous reading carries over.
+    by_month=dict(rows); out=[]
+    for d,v in rows:
+        base=by_month.get(f'{int(d[:4])-1}{d[4:]}')
+        if base:out.append((d,(v/base-1)*100))
+    return out
+def core_cpi_yoy(series):return cpi_yoy(series['CPILFESL'])[-1][1]
 
 def build(eq,m,overrides):
     r=lambda s,d:pct(eq.get(s,[]),d)

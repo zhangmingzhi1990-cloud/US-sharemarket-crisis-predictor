@@ -18,7 +18,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from update_data import FRED_IDS, MACRO_IDS, SPEC_IDS, SYMBOLS, build, fetch_macro
+from update_data import FRED_IDS, MACRO_IDS, SPEC_IDS, SYMBOLS, build, cpi_yoy, fetch_macro
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,12 +70,8 @@ def asof_series(fred: dict[str, list[tuple[str, float]]]) -> dict[str, tuple[lis
     result = {}
     for key, sid in FRED_IDS.items():
         if key == "CORE_CPI":
-            values = fred[sid]
-            observations = [
-                (date.fromisoformat(values[i][0]) + timedelta(days=45),
-                 (values[i][1] / values[i - 12][1] - 1) * 100)
-                for i in range(12, len(values))
-            ]
+            observations = [(date.fromisoformat(day) + timedelta(days=45), value)
+                            for day, value in cpi_yoy(fred[sid])]
             output_key = "CORE_CPI_YOY"
         else:
             delay = 3 if key in ("BRENT", "WTI") else 1
