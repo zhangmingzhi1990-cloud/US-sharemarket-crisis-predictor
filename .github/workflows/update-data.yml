@@ -8,6 +8,7 @@ on:
     branches: ["main"]
     paths:
       - "scripts/update_data.py"
+      - "scripts/short_term.py"
 
 permissions:
   contents: write

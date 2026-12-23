@@ -12,55 +12,23 @@ import bisect
 import json
 import math
 import statistics
-import subprocess
-import urllib.parse
-import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from update_data import FRED_IDS, MACRO_IDS, SPEC_IDS, SYMBOLS, build, cpi_yoy, fetch_macro
+import short_term
+from update_data import (FRED_IDS, MACRO_IDS, SHORT_MODEL, SPEC_IDS, SYMBOLS, build, cpi_yoy,
+                         fetch_macro, nasdaq_ohlc, short_term_inputs)
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "data" / "backtest.json"
 START = date(2021, 7, 1)  # HOOD begins trading in July 2021.
 HORIZONS = (5, 10, 20)
-NASDAQ = "https://api.nasdaq.com/api/quote/{symbol}/historical?{query}"
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; public-market-history/1.0)",
-    "Accept": "application/json, text/plain, */*",
-    "Origin": "https://www.nasdaq.com",
-}
 
 
 def nasdaq_history(symbol: str, end: date) -> list[dict]:
-    asset = "stocks" if symbol == "HOOD" else "etf"
-    query = urllib.parse.urlencode({
-        "assetclass": asset, "limit": 5000,
-        "fromdate": START.isoformat(), "todate": end.isoformat(),
-    })
-    url = NASDAQ.format(symbol=urllib.parse.quote(symbol), query=query)
-    try:
-        request = urllib.request.Request(url, headers=HEADERS)
-        with urllib.request.urlopen(request, timeout=25) as response:
-            payload = response.read()
-    except Exception:
-        command = ["curl", "-fsSL", "--retry", "2", "--max-time", "45"]
-        for name, value in HEADERS.items():
-            command += ["-H", f"{name}: {value}"]
-        payload = subprocess.run(command + [url], check=True, capture_output=True, timeout=60).stdout
-    parsed = json.loads(payload)
-    data = parsed.get("data") or {}
-    rows = (data.get("tradesTable") or {}).get("rows") or []
-    if parsed.get("status", {}).get("rCode") != 200 or len(rows) < 100:
-        raise RuntimeError(f"Nasdaq history unavailable/incomplete for {symbol}")
-    out = []
-    for row in rows:
-        raw = (row.get("close") or "").replace("$", "").replace(",", "")
-        if raw:
-            out.append({"date": datetime.strptime(row["date"], "%m/%d/%Y").date().isoformat(), "c": float(raw)})
-    out.sort(key=lambda item: item["date"])
-    if len(out) < 100 or len({item["date"] for item in out}) != len(out):
+    out = [{"date": day, "c": bar[2]} for day, bar in sorted(nasdaq_ohlc(symbol, START, end).items())]
+    if len(out) < 100:
         raise RuntimeError(f"Invalid Nasdaq history for {symbol}")
     return out
 
@@ -152,7 +120,10 @@ def summarize(rows: list[dict], horizon: int) -> dict:
 def main() -> None:
     today = datetime.now(timezone.utc).date()
     equity = {symbol: nasdaq_history(symbol, today) for symbol in SYMBOLS}
-    fred, macro_source = fetch_macro(start=(START - timedelta(days=550)).isoformat())  # CPI YoY needs 12 prior months
+    # The short-term model trains from 2009; the index needs 12 months of CPI before START.
+    fred, macro_source = fetch_macro(start="2008-12-01")
+    spy, vix = short_term_inputs(date(2008, 9, 1))
+    model, probability, validation = short_term.walk_forward(short_term.features(spy, vix, fred))
     macro_history = asof_series(fred)
     by_date = {symbol: {bar["date"]: i for i, bar in enumerate(bars)}
                for symbol, bars in equity.items()}
@@ -177,6 +148,7 @@ def main() -> None:
             "macro_score": round(subset(MACRO_IDS), 2),
             "spec_score": round(subset(SPEC_IDS), 2),
             "spy_close": round(spy_bar["c"], 4),
+            "short_probability": rounded(probability.get(day_text), 4),
             "factor_scores": {item["id"]: item["score"] for item in signals},
         })
     if len(rows) < 500 or rows[-1]["date"] < (today - timedelta(days=10)).isoformat():
@@ -194,11 +166,18 @@ def main() -> None:
             "macro": macro_source,
             "factor_model": "scripts/update_data.py",
         },
+        "short_term": {"base_rate": validation["base_rate"], "auc": validation["auc"], "from": validation["from"]},
         "metrics": {str(horizon): summarize(rows, horizon) for horizon in HORIZONS},
         "days": rows,
     }
     OUTPUT.parent.mkdir(exist_ok=True)
     OUTPUT.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
+    SHORT_MODEL.write_text(json.dumps({
+        "target": f"SPY closes >= {short_term.DROP:g}% below today's close within {short_term.HORIZON} trading days",
+        "method": "Ridge logistic regression refitted each January on earlier data only; see scripts/short_term.py.",
+        "validation": validation, "model": model,
+    }, ensure_ascii=False, indent=1) + "\n")
+    print(json.dumps({"short_term": validation}))
     print(json.dumps({"days": len(rows), "start": rows[0]["date"], "end": rows[-1]["date"], "metrics": result["metrics"]}, ensure_ascii=False))
 
 

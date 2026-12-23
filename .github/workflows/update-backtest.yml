@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/build_backtest.py"
       - "scripts/update_data.py"
+      - "scripts/short_term.py"
       - ".github/workflows/update-backtest.yml"
 
 permissions:
@@ -34,7 +35,7 @@ jobs:
         run: |
           git config user.name "correction-index-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/backtest.json data/core_cpi.json
+          git add data/backtest.json data/core_cpi.json data/short_term.json
           if git diff --cached --quiet; then
             echo "No backtest data changes"
           else

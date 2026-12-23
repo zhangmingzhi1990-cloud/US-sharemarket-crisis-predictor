@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import os,json,csv,io,re,statistics,time,urllib.error,urllib.request,urllib.parse
+import os,json,csv,io,re,statistics,subprocess,time,urllib.error,urllib.request,urllib.parse
 from pathlib import Path
 from datetime import date,datetime,timedelta,timezone
 from zoneinfo import ZoneInfo
+import short_term
 
-ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data'; LATEST=DATA/'latest.json'; HISTORY=DATA/'history.json'; OVERRIDES=DATA/'manual_overrides.json'; CPI_CACHE=DATA/'core_cpi.json'
+ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data'; LATEST=DATA/'latest.json'; HISTORY=DATA/'history.json'; OVERRIDES=DATA/'manual_overrides.json'; CPI_CACHE=DATA/'core_cpi.json'; SHORT_MODEL=DATA/'short_term.json'
 SYMBOLS=['SPY','QQQ','HOOD','ARKK','SMH','XBI','IWM','RSP']
 WEIGHTS={'hood':14,'hoodqqq':14,'arkk':10,'breadth':10,'vix':8,'oil':9,'teny':11,'twoy':6,'fed':8,'cpi':5,'riskoff':5}
 MACRO_IDS={'oil','teny','twoy','fed','cpi'}; SPEC_IDS={'hood','hoodqqq','arkk','breadth','vix','riskoff'}
@@ -23,15 +24,62 @@ BLS_API='https://api.bls.gov/publicAPI/v1/timeseries/data/'
 CORE_CPI_BLS='CUSR0000SA0L1E'; CPI_FIRST_YEAR=2019
 MAX_AGE_DAYS={'CPILFESL':100,'DCOILBRENTEU':14,'DCOILWTICO':14}  # everything else: 10
 
+NASDAQ='https://api.nasdaq.com/api/quote/{symbol}/historical?{query}'
+NASDAQ_HEADERS={'User-Agent':'Mozilla/5.0 (compatible; public-market-history/1.0)','Accept':'application/json, text/plain, */*','Origin':'https://www.nasdaq.com'}
+NEW_YORK=ZoneInfo('America/New_York')
+
 def req_json(url,headers=None,timeout=20):
     r=urllib.request.Request(url,headers=headers or {'User-Agent':'Mozilla/5.0 correction-index'})
     with urllib.request.urlopen(r,timeout=timeout) as x:return json.loads(x.read().decode())
-def yahoo_bars(symbol):
-    u=f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1mo&interval=1d&includePrePost=false"
-    j=req_json(u); r=j['chart']['result'][0]; q=r['indicators']['quote'][0]; out=[]
-    for t,c in zip(r['timestamp'],q['close']):
-        if c is not None: out.append({'t':t,'c':float(c)})
+def nasdaq_ohlc(symbol,start,end):
+    """{iso date: (high, low, close)} of completed sessions."""
+    query=urllib.parse.urlencode({'assetclass':'stocks' if symbol=='HOOD' else 'etf','limit':5000,'fromdate':start.isoformat(),'todate':end.isoformat()})
+    url=NASDAQ.format(symbol=urllib.parse.quote(symbol),query=query)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url,headers=NASDAQ_HEADERS),timeout=25) as x:payload=x.read()
+    except Exception:
+        command=['curl','-fsSL','--retry','2','--max-time','45']
+        for name,value in NASDAQ_HEADERS.items():command+=['-H',f'{name}: {value}']
+        payload=subprocess.run(command+[url],check=True,capture_output=True,timeout=60).stdout
+    j=json.loads(payload); out={}
+    if (j.get('status') or {}).get('rCode')!=200:raise RuntimeError(f'Nasdaq history unavailable for {symbol}')
+    for row in ((j.get('data') or {}).get('tradesTable') or {}).get('rows') or []:
+        try:out[us_date(row['date'])]=tuple(float(row[k].replace('$','').replace(',','')) for k in ('high','low','close'))
+        except (KeyError,ValueError,AttributeError):pass
     return out
+def yahoo_ohlc(symbol,start):
+    """{iso date: (high, low, close)}, including today's unfinished session. Yahoo sometimes returns an
+    empty bar for a day that did trade, which would silently stretch every 1-day or 5-day change, so
+    those days are filled from Nasdaq (CBOE for ^VIX)."""
+    a=int(datetime(start.year,start.month,start.day,tzinfo=NEW_YORK).timestamp()); b=int(time.time())+86400
+    j=req_json(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?period1={a}&period2={b}&interval=1d&includePrePost=false',timeout=40)
+    r=j['chart']['result'][0]; q=r['indicators']['quote'][0]; out={}; empty=set()
+    for t,h,l,c in zip(r['timestamp'],q['high'],q['low'],q['close']):
+        day=datetime.fromtimestamp(t,NEW_YORK).date().isoformat()
+        if None in (h,l,c):empty.add(day)
+        else:out[day]=(float(h),float(l),float(c))
+    empty={d for d in empty if d not in out and out and d<max(out)}
+    if empty:
+        try:
+            filled={d:(v,v,v) for d,v in cboe_vix()} if symbol=='^VIX' else nasdaq_ohlc(symbol,date.fromisoformat(min(empty))-timedelta(days=7),datetime.now(NEW_YORK).date())
+            out.update({d:filled[d] for d in empty if d in filled})
+        except Exception as e:print('Could not fill empty Yahoo days for',symbol,e)
+        still=sorted(d for d in empty if d not in out)
+        print(f'Yahoo had empty days for {symbol}: {sorted(empty)}; still missing: {still}')
+    return dict(sorted(out.items()))
+def yahoo_bars(symbol):
+    return [{'t':d,'c':bar[2]} for d,bar in yahoo_ohlc(symbol,datetime.now(NEW_YORK).date()-timedelta(days=35)).items()]
+def short_term_inputs(start):
+    """SPY sessions that have closed, and VIX closes, from `start` on."""
+    now=datetime.now(NEW_YORK); today=now.date().isoformat(); done=(now.hour,now.minute)>=(16,15)
+    keep=lambda rows:{d:v for d,v in rows.items() if d<today or (d==today and done)}
+    vix={d:bar[2] for d,bar in yahoo_ohlc('^VIX',start).items()}; vix.update(dict(cboe_vix()))
+    return keep(yahoo_ohlc('SPY',start)),keep(vix)
+def short_term_forecast(macro):
+    saved=loadj(SHORT_MODEL,{})
+    if 'model' not in saved:raise RuntimeError('data/short_term.json has not been built yet')
+    spy,vix=short_term_inputs(datetime.now(NEW_YORK).date()-timedelta(days=550))
+    return short_term.snapshot(saved['model'],saved['validation'],short_term.features(spy,vix,macro))
 def alpaca_bars(symbols):
     key=os.getenv('ALPACA_API_KEY','').strip(); sec=os.getenv('ALPACA_API_SECRET','').strip()
     if not key or not sec:return None
@@ -198,6 +246,9 @@ def main():
     DATA.mkdir(exist_ok=True); eq,provider=fetch_equities(); fred,macro_source=fetch_macro()
     m={k:fred[sid][-1][1] for k,sid in FRED_IDS.items() if k!='CORE_CPI'}
     m['CORE_CPI_YOY']=core_cpi_yoy(fred)
+    previous=loadj(LATEST,{}); short=previous.get('short_term')
+    try:short=short_term_forecast(fred)
+    except Exception as e:print('Short-term forecast failed, keeping the previous one:',e)  # it carries its own date
     signals=build(eq,m,loadj(OVERRIDES,{'signals':{}})); total=sum(s['score']*s['weight'] for s in signals)/100
     sub=lambda ids:sum(s['score']*s['weight'] for s in signals if s['id'] in ids)/sum(s['weight'] for s in signals if s['id'] in ids)
     now=datetime.now(timezone.utc); syd=now.astimezone(ZoneInfo('Australia/Sydney')); market={}
@@ -206,6 +257,6 @@ def main():
     for key,display in {'VIX':fn(m['VIX']),'DGS10':fn(m['DGS10'],3,s='%'),'DGS2':fn(m['DGS2'],3,s='%'),'BRENT':fn(m['BRENT'],2,'$'),'WTI':fn(m['WTI'],2,'$')}.items():
         observed=fred[FRED_IDS[key]][-1][0]
         market[key]={'display':f'{display} ({observed})','asof':observed}
-    payload={'version':2,'updated_at':now.isoformat(),'updated_at_display':syd.strftime('%Y-%m-%d %H:%M Sydney'),'freshness':'自动更新' if provider=='Alpaca' else '自动更新 · 后备行情','provider_note':f'股票/ETF: {provider}；宏观: {macro_source}（括号内为数据日期）。GitHub Action 每小时重算。','score':round(total,2),'macro_score':round(sub(MACRO_IDS),2),'spec_score':round(sub(SPEC_IDS),2),'signals':signals,'market':market}
-    LATEST.write_text(json.dumps(payload,ensure_ascii=False,indent=2)); hist=loadj(HISTORY,[]); hist.append({'updated_at':now.isoformat(),'score':payload['score'],'macro_score':payload['macro_score'],'spec_score':payload['spec_score']}); HISTORY.write_text(json.dumps(hist[-1000:],ensure_ascii=False,indent=2)); print(json.dumps({'score':payload['score'],'provider':provider,'updated':payload['updated_at_display']},ensure_ascii=False))
+    payload={'version':2,'updated_at':now.isoformat(),'updated_at_display':syd.strftime('%Y-%m-%d %H:%M Sydney'),'freshness':'自动更新' if provider=='Alpaca' else '自动更新 · 后备行情','provider_note':f'股票/ETF: {provider}；宏观: {macro_source}（括号内为数据日期）。GitHub Action 每小时重算。','score':round(total,2),'macro_score':round(sub(MACRO_IDS),2),'spec_score':round(sub(SPEC_IDS),2),'short_term':short,'signals':signals,'market':market}
+    LATEST.write_text(json.dumps(payload,ensure_ascii=False,indent=2)); hist=loadj(HISTORY,[]); hist.append({'updated_at':now.isoformat(),'score':payload['score'],'macro_score':payload['macro_score'],'spec_score':payload['spec_score'],'short_probability':short['probability'] if short else None}); HISTORY.write_text(json.dumps(hist[-1000:],ensure_ascii=False,indent=2)); print(json.dumps({'score':payload['score'],'short_term':short and [short['asof'],short['probability']],'provider':provider,'updated':payload['updated_at_display']},ensure_ascii=False))
 if __name__=='__main__':main()

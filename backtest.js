@@ -32,9 +32,11 @@
     if (!visible.length) return;
     const mobile = window.matchMedia('(max-width: 600px)').matches;
     const width = mobile ? 430 : 960;
-    const height = mobile ? 310 : 350;
+    const height = mobile ? 430 : 470;
     const left = mobile ? 39 : 50, right = mobile ? 42 : 51, top = 24, bottom = 38;
-    const pw = width - left - right, ph = height - top - bottom;
+    const shortHeight = mobile ? 80 : 90, gap = 34; // lower panel: two-week probability
+    const pw = width - left - right, ph = height - top - bottom - shortHeight - gap;
+    const shortTop = top + ph + gap;
     const base = visible[0].spy_close;
     const normalized = visible.map(row => 100 * row.spy_close / base);
     let lo = Math.min(...normalized), hi = Math.max(...normalized);
@@ -43,7 +45,15 @@
     const x = i => left + pw * i / Math.max(1, visible.length - 1);
     const sy = score => top + ph * (1 - score / 10);
     const py = value => top + ph * (hi - value) / (hi - lo);
-    plot = { x, sy, py, normalized, top, ph };
+    const probabilities = visible.map(row => row.short_probability);
+    const shortMax = Math.max(.4, Math.ceil(10 * Math.max(...probabilities.map(p => p ?? 0))) / 10);
+    const pp = p => shortTop + shortHeight * (1 - p / shortMax);
+    const shortPoints = visible.map((row, i) => row.short_probability == null ? '' : `${x(i).toFixed(1)},${pp(row.short_probability).toFixed(1)}`).filter(Boolean).join(' ');
+    const shortBase = data.short_term?.base_rate;
+    const shortPanel = [0, shortMax].map(tick => `<line x1="${left}" x2="${width - right}" y1="${pp(tick).toFixed(1)}" y2="${pp(tick).toFixed(1)}" stroke="#273452"/><text x="${left - 8}" y="${(pp(tick) + 4).toFixed(1)}" text-anchor="end" fill="#aebbd4" font-size="12">${Math.round(tick * 100)}%</text>`).join('')
+      + (shortBase ? `<line x1="${left}" x2="${width - right}" y1="${pp(shortBase).toFixed(1)}" y2="${pp(shortBase).toFixed(1)}" stroke="#dbe5f9" stroke-dasharray="5 5" opacity=".55"/><text x="${width - right + 7}" y="${(pp(shortBase) + 4).toFixed(1)}" fill="#aebbd4" font-size="12">平时</text>` : '')
+      + `<polyline fill="none" stroke="#ff9fb2" stroke-width="2" stroke-linejoin="round" points="${shortPoints}"/>`;
+    plot = { x, sy, py, pp, normalized, top, ph };
     const scorePoints = visible.map((row, i) => `${x(i).toFixed(1)},${sy(row.score).toFixed(1)}`).join(' ');
     const spyPoints = normalized.map((value, i) => `${x(i).toFixed(1)},${py(value).toFixed(1)}`).join(' ');
     const grids = [0, 2, 4, 6, 8, 10].map(tick => {
@@ -61,7 +71,7 @@
       return `<text x="${x(index).toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#aebbd4" font-size="12">${visible[index].date.slice(0, 7)}</text>`;
     }).join('');
     chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    chart.innerHTML = `${grids}${rightTicks}${xTicks}<line x1="${left}" x2="${width - right}" y1="${sy(7)}" y2="${sy(7)}" stroke="#a98248" stroke-dasharray="5 5" opacity=".65"/><polyline fill="none" stroke="#7aa2ff" stroke-width="2.4" stroke-linejoin="round" points="${spyPoints}"/><polyline fill="none" stroke="#f4c95d" stroke-width="2.4" stroke-linejoin="round" points="${scorePoints}"/><line id="backtestMarker" y1="${top}" y2="${top + ph}" stroke="#dbe5f9" stroke-width="1" stroke-dasharray="3 4"/><circle id="backtestScorePoint" r="4" fill="#f4c95d" stroke="#0d1529" stroke-width="2"/><circle id="backtestSpyPoint" r="4" fill="#7aa2ff" stroke="#0d1529" stroke-width="2"/>`;
+    chart.innerHTML = `${grids}${rightTicks}${xTicks}${shortPanel}<line x1="${left}" x2="${width - right}" y1="${sy(7)}" y2="${sy(7)}" stroke="#a98248" stroke-dasharray="5 5" opacity=".65"/><polyline fill="none" stroke="#7aa2ff" stroke-width="2.4" stroke-linejoin="round" points="${spyPoints}"/><polyline fill="none" stroke="#f4c95d" stroke-width="2.4" stroke-linejoin="round" points="${scorePoints}"/><line id="backtestMarker" y1="${top}" y2="${shortTop + shortHeight}" stroke="#dbe5f9" stroke-width="1" stroke-dasharray="3 4"/><circle id="backtestScorePoint" r="4" fill="#f4c95d" stroke="#0d1529" stroke-width="2"/><circle id="backtestSpyPoint" r="4" fill="#7aa2ff" stroke="#0d1529" stroke-width="2"/><circle id="backtestShortPoint" r="4" fill="#ff9fb2" stroke="#0d1529" stroke-width="2"/>`;
     showSelected();
   }
 
@@ -75,17 +85,20 @@
     document.getElementById('backtestScorePoint').setAttribute('cy', plot.sy(row.score));
     document.getElementById('backtestSpyPoint').setAttribute('cx', x);
     document.getElementById('backtestSpyPoint').setAttribute('cy', plot.py(plot.normalized[selected]));
-    readout.textContent = `${row.date} · 回调指数 ${fmt(row.score)} / 10 · SPY ${fmt(plot.normalized[selected], 1)}（区间首日=100） · 宏观 ${fmt(row.macro_score)} · 投机/广度 ${fmt(row.spec_score)}`;
+    const shortPoint = document.getElementById('backtestShortPoint'), probability = row.short_probability;
+    shortPoint.setAttribute('visibility', probability == null ? 'hidden' : 'visible');
+    if (probability != null) { shortPoint.setAttribute('cx', x); shortPoint.setAttribute('cy', plot.pp(probability)); }
+    readout.textContent = `${row.date} · 长期指数 ${fmt(row.score)} / 10 · 两周回调概率 ${probability == null ? '—' : Math.round(probability * 100) + '%'} · SPY ${fmt(plot.normalized[selected], 1)}（区间首日=100） · 宏观 ${fmt(row.macro_score)} · 投机/广度 ${fmt(row.spec_score)}`;
   }
 
   function renderMetrics() {
     const cards = [5, 10, 20].map(horizon => {
       const m = data.metrics[String(horizon)];
-      return `<div class="metric"><b>未来 ${horizon} 个交易日</b><span>指数 vs 未来最大跌幅：Spearman ${fmt(m.score_vs_future_drop_spearman)}</span><span>指数 vs 期末回报：Pearson ${fmt(m.score_vs_future_return_pearson)}</span><span>预测 ≥5% 跌幅：AUC ${fmt(m.drawdown_5pct_auc)}</span><span>≥7 分后跌幅事件：${pct(m.risk7_5pct_rate)}（${m.risk7_days} 天）/ 全样本 ${pct(m.base_5pct_rate)}</span></div>`;
+      return `<div class="metric"><b>未来 ${horizon} 个交易日</b><span>长期指数 vs 未来最大跌幅：Spearman ${fmt(m.score_vs_future_drop_spearman)}</span><span>长期指数 vs 期末回报：Pearson ${fmt(m.score_vs_future_return_pearson)}</span><span>预测 ≥5% 跌幅：AUC ${fmt(m.drawdown_5pct_auc)}</span><span>≥7 分后跌幅事件：${pct(m.risk7_5pct_rate)}（${m.risk7_days} 天）/ 全样本 ${pct(m.base_5pct_rate)}</span></div>`;
     });
     metricBox.innerHTML = cards.join('');
     const m = data.metrics['20'];
-    verdict.textContent = `回测结论：20 日前瞻跌幅相关系数 ${fmt(m.score_vs_future_drop_spearman)}，区分未来 ≥5% 跌幅的 AUC ${fmt(m.drawdown_5pct_auc)}（0.50 约等于随机）。≥7 分且有完整 20 日后续数据的日期只有 ${m.risk7_days} 天；≥9.3 分红色预警 ${m.risk93_days} 天。因此目前不能认为这个指数的预测能力已经得到验证。`;
+    verdict.textContent = `长期指数的回测结论：20 日前瞻跌幅相关系数 ${fmt(m.score_vs_future_drop_spearman)}，区分未来 ≥5% 跌幅的 AUC ${fmt(m.drawdown_5pct_auc)}（0.50 约等于随机）。≥7 分且有完整 20 日后续数据的日期只有 ${m.risk7_days} 天；≥9.3 分红色预警 ${m.risk93_days} 天。因此目前不能认为这个指数的预测能力已经得到验证。`;
   }
 
   async function loadBacktest() {
