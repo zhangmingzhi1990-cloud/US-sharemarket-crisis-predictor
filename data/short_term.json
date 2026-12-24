@@ -6,8 +6,8 @@
    "drop_pct": 3.0,
    "validation": {
     "from": "2014-01-02",
-    "days": 3254,
-    "base_rate": 0.1884,
+    "days": 3255,
+    "base_rate": 0.1883,
     "auc": 0.674,
     "bands": [
      {
@@ -35,24 +35,114 @@
       "id": "high",
       "from": 0.3,
       "to": 1.0,
-      "days": 380,
-      "rate": 0.4342
+      "days": 381,
+      "rate": 0.4331
      }
     ],
     "floors": [
      {
       "level": 0.8,
-      "held": 0.7938,
-      "worst_year": 2022,
-      "worst_held": 0.6454
+      "held": 0.8113,
+      "worst_year": 2008,
+      "worst_held": 0.664
      },
      {
       "level": 0.9,
-      "held": 0.8863,
+      "held": 0.8918,
       "worst_year": 2022,
-      "worst_held": 0.757
+      "worst_held": 0.7689
      }
-    ]
+    ],
+    "volatility": {
+     "from": "2006-01-03",
+     "days": 5268,
+     "hit_rate": 0.795,
+     "within": 0.7194,
+     "buckets": [
+      {
+       "from": 0,
+       "to": 20,
+       "days": 855,
+       "wilder": 0.069,
+       "move": 1.4
+      },
+      {
+       "from": 20,
+       "to": 40,
+       "days": 1163,
+       "wilder": 0.1788,
+       "move": 1.7
+      },
+      {
+       "from": 40,
+       "to": 60,
+       "days": 1195,
+       "wilder": 0.4084,
+       "move": 2.0
+      },
+      {
+       "from": 60,
+       "to": 80,
+       "days": 1078,
+       "wilder": 0.7477,
+       "move": 2.9
+      },
+      {
+       "from": 80,
+       "to": 100,
+       "days": 977,
+       "wilder": 0.9744,
+       "move": 3.9
+      }
+     ],
+     "combos": {
+      "down-normal": {
+       "days": 154,
+       "up": 0.5519,
+       "bad_case": -8.1
+      },
+      "down-wild": {
+       "days": 657,
+       "up": 0.6499,
+       "bad_case": -15.7
+      },
+      "mixed-calm": {
+       "days": 102,
+       "up": 0.9216,
+       "bad_case": 0.3
+      },
+      "mixed-normal": {
+       "days": 204,
+       "up": 0.8578,
+       "bad_case": -3.1
+      },
+      "mixed-wild": {
+       "days": 271,
+       "up": 0.5867,
+       "bad_case": -7.4
+      },
+      "up-calm": {
+       "days": 1905,
+       "up": 0.7123,
+       "bad_case": -4.4
+      },
+      "up-normal": {
+       "days": 1308,
+       "up": 0.7255,
+       "bad_case": -7.1
+      },
+      "up-wild": {
+       "days": 606,
+       "up": 0.7607,
+       "bad_case": -7.3
+      }
+     },
+     "any": {
+      "days": 5215,
+      "up": 0.712,
+      "bad_case": -7.2
+     }
+    }
    },
    "model": {
     "mean": [
@@ -81,16 +171,16 @@
      -0.16396773671809867
     ],
     "vol_coef": [
-     -6.263647986657441,
-     0.06838694605766239,
-     0.1100084764514994,
-     0.09920507764278069,
-     -0.07572146521593622,
-     0.8548672918762112
+     -6.088433655978089,
+     0.06736744039367035,
+     0.15355263019859497,
+     0.09058584127502475,
+     -0.08764727432391109,
+     0.8361526209982296
     ],
     "floor_ratio": [
-     -1.0508724188491245,
-     -1.5865665377544638
+     -1.0875872649904512,
+     -1.5923466779341642
     ],
     "trained_through": "2025-12-16"
    }
@@ -99,8 +189,8 @@
    "drop_pct": 5.0,
    "validation": {
     "from": "2006-01-03",
-    "days": 5267,
-    "base_rate": 0.1356,
+    "days": 5268,
+    "base_rate": 0.1355,
     "auc": 0.707,
     "bands": [
      {
@@ -128,8 +218,8 @@
       "id": "high",
       "from": 0.22,
       "to": 1.0,
-      "days": 621,
-      "rate": 0.3205
+      "days": 622,
+      "rate": 0.3199
      }
     ],
     "floors": [
@@ -145,7 +235,97 @@
       "worst_year": 2022,
       "worst_held": 0.749
      }
-    ]
+    ],
+    "volatility": {
+     "from": "2006-01-03",
+     "days": 5268,
+     "hit_rate": 0.7988,
+     "within": 0.6705,
+     "buckets": [
+      {
+       "from": 0,
+       "to": 20,
+       "days": 734,
+       "wilder": 0.064,
+       "move": 2.0
+      },
+      {
+       "from": 20,
+       "to": 40,
+       "days": 1309,
+       "wilder": 0.165,
+       "move": 2.3
+      },
+      {
+       "from": 40,
+       "to": 60,
+       "days": 1144,
+       "wilder": 0.4003,
+       "move": 2.8
+      },
+      {
+       "from": 60,
+       "to": 80,
+       "days": 1117,
+       "wilder": 0.7645,
+       "move": 3.5
+      },
+      {
+       "from": 80,
+       "to": 100,
+       "days": 964,
+       "wilder": 0.9699,
+       "move": 4.6
+      }
+     ],
+     "combos": {
+      "down-normal": {
+       "days": 186,
+       "up": 0.7419,
+       "bad_case": -10.8
+      },
+      "down-wild": {
+       "days": 442,
+       "up": 0.6425,
+       "bad_case": -24.2
+      },
+      "mixed-calm": {
+       "days": 92,
+       "up": 0.9239,
+       "bad_case": 2.0
+      },
+      "mixed-normal": {
+       "days": 233,
+       "up": 0.8155,
+       "bad_case": -3.6
+      },
+      "mixed-wild": {
+       "days": 311,
+       "up": 0.6752,
+       "bad_case": -12.8
+      },
+      "up-calm": {
+       "days": 1929,
+       "up": 0.7159,
+       "bad_case": -5.7
+      },
+      "up-normal": {
+       "days": 1267,
+       "up": 0.7324,
+       "bad_case": -8.1
+      },
+      "up-wild": {
+       "days": 733,
+       "up": 0.7394,
+       "bad_case": -10.6
+      }
+     },
+     "any": {
+      "days": 5215,
+      "up": 0.7248,
+      "bad_case": -8.0
+     }
+    }
    },
    "model": {
     "mean": [
@@ -192,7 +372,7 @@
    "drop_pct": 5.0,
    "validation": {
     "from": "2006-01-03",
-    "days": 5267,
+    "days": 5268,
     "base_rate": 0.217,
     "auc": 0.654,
     "bands": [
@@ -221,24 +401,119 @@
       "id": "high",
       "from": 0.36,
       "to": 1.0,
-      "days": 650,
-      "rate": 0.3908
+      "days": 651,
+      "rate": 0.3902
      }
     ],
     "floors": [
      {
       "level": 0.8,
-      "held": 0.8065,
+      "held": 0.8066,
       "worst_year": 2018,
       "worst_held": 0.6454
      },
      {
       "level": 0.9,
-      "held": 0.8889,
+      "held": 0.889,
       "worst_year": 2018,
       "worst_held": 0.745
      }
-    ]
+    ],
+    "volatility": {
+     "from": "2006-01-03",
+     "days": 5268,
+     "hit_rate": 0.7806,
+     "within": 0.6855,
+     "buckets": [
+      {
+       "from": 0,
+       "to": 20,
+       "days": 587,
+       "wilder": 0.1499,
+       "move": 3.5
+      },
+      {
+       "from": 20,
+       "to": 40,
+       "days": 1376,
+       "wilder": 0.2064,
+       "move": 3.3
+      },
+      {
+       "from": 40,
+       "to": 60,
+       "days": 1092,
+       "wilder": 0.4212,
+       "move": 3.9
+      },
+      {
+       "from": 60,
+       "to": 80,
+       "days": 1216,
+       "wilder": 0.7664,
+       "move": 4.8
+      },
+      {
+       "from": 80,
+       "to": 100,
+       "days": 997,
+       "wilder": 0.9448,
+       "move": 5.4
+      }
+     ],
+     "combos": {
+      "down-calm": {
+       "days": 93,
+       "up": 0.7312,
+       "bad_case": -1.5
+      },
+      "down-normal": {
+       "days": 233,
+       "up": 0.7468,
+       "bad_case": -12.1
+      },
+      "down-wild": {
+       "days": 697,
+       "up": 0.66,
+       "bad_case": -19.2
+      },
+      "mixed-calm": {
+       "days": 231,
+       "up": 0.5498,
+       "bad_case": -10.4
+      },
+      "mixed-normal": {
+       "days": 263,
+       "up": 0.7567,
+       "bad_case": -4.5
+      },
+      "mixed-wild": {
+       "days": 289,
+       "up": 0.5744,
+       "bad_case": -14.5
+      },
+      "up-calm": {
+       "days": 1630,
+       "up": 0.6822,
+       "bad_case": -10.1
+      },
+      "up-normal": {
+       "days": 1177,
+       "up": 0.7001,
+       "bad_case": -12.9
+      },
+      "up-wild": {
+       "days": 602,
+       "up": 0.7126,
+       "bad_case": -11.7
+      }
+     },
+     "any": {
+      "days": 5215,
+      "up": 0.6825,
+      "bad_case": -12.2
+     }
+    }
    },
    "model": {
     "mean": [

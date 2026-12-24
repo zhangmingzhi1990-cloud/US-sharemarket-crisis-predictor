@@ -82,7 +82,7 @@ def short_term_rows(symbol,start,volatility,macro):
     return short_term.features(closed_sessions(yahoo_ohlc(symbol,start)),volatility[short_term.ASSETS[symbol]['vol']],macro)
 def short_term_forecasts(macro,previous):
     # Each ETF stands alone: if one fails, its previous forecast stays and shows its own date.
-    out=dict(previous or {}); start=datetime.now(NEW_YORK).date()-timedelta(days=550)
+    out=dict(previous or {}); start=datetime.now(NEW_YORK).date()-timedelta(days=1300)  # three years for the volatility index
     try:saved=loadj(SHORT_MODEL,{})['assets']; volatility=volatility_closes(start)
     except Exception as e:print('Short-term forecasts failed, keeping the previous ones:',repr(e)); return out
     for symbol in short_term.ASSETS:
@@ -267,5 +267,5 @@ def main():
         observed=fred[FRED_IDS[key]][-1][0]
         market[key]={'display':f'{display} ({observed})','asof':observed}
     payload={'version':2,'updated_at':now.isoformat(),'updated_at_display':syd.strftime('%Y-%m-%d %H:%M Sydney'),'freshness':'自动更新' if provider=='Alpaca' else '自动更新 · 后备行情','provider_note':f'股票/ETF: {provider}；宏观: {macro_source}（括号内为数据日期）。GitHub Action 每小时重算。','score':round(total,2),'macro_score':round(sub(MACRO_IDS),2),'spec_score':round(sub(SPEC_IDS),2),'forecasts':short,'signals':signals,'market':market}
-    LATEST.write_text(json.dumps(payload,ensure_ascii=False,indent=2)); hist=loadj(HISTORY,[]); hist.append({'updated_at':now.isoformat(),'score':payload['score'],'macro_score':payload['macro_score'],'spec_score':payload['spec_score'],'short_probability':{k:v['probability'] for k,v in short.items()}}); HISTORY.write_text(json.dumps(hist[-1000:],ensure_ascii=False,indent=2)); print(json.dumps({'score':payload['score'],'short_term':{k:[v['asof'],v['probability']] for k,v in short.items()},'provider':provider,'updated':payload['updated_at_display']},ensure_ascii=False))
+    LATEST.write_text(json.dumps(payload,ensure_ascii=False,indent=2)); hist=loadj(HISTORY,[]); hist.append({'updated_at':now.isoformat(),'score':payload['score'],'macro_score':payload['macro_score'],'spec_score':payload['spec_score'],'short_probability':{k:v['probability'] for k,v in short.items()},'volatility_index':{k:v['volatility']['index'] for k,v in short.items() if 'volatility' in v}}); HISTORY.write_text(json.dumps(hist[-1000:],ensure_ascii=False,indent=2)); print(json.dumps({'score':payload['score'],'short_term':{k:[v['asof'],v['probability'],v.get('volatility',{}).get('index'),v.get('trend',{}).get('state')] for k,v in short.items()},'provider':provider,'updated':payload['updated_at_display']},ensure_ascii=False))
 if __name__=='__main__':main()

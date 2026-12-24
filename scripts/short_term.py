@@ -4,11 +4,16 @@ One model each for the broad market (SPY), tech (QQQ) and AI chips (SMH).
 
 * Pullback probability: the chance that the ETF closes at least `drop` percent below today's close at
   some point in the next 10 trading days. A small ridge logistic regression on six inputs.
+* Volatility index, 0-100: expected volatility of the next 10 trading days, ranked against the actual
+  10-day volatility of the past three years. 50 is normal. Volatility clusters, so this is far more
+  predictable than direction.
+* Big trend: price against its 200-day average, and whether that average is rising. Shown together
+  with what followed the same trend and volatility combination in the past.
 * Price floors: the levels that the lowest close of the next 10 trading days stays above about 80% and
   90% of the time. Expected volatility comes from a regression on recent daily ranges and the implied
   volatility index; the floor is that volatility times the matching historical quantile.
 
-Both are refitted once a year on data that ended before that year, here and in the published history,
+Everything is refitted once a year on data that ended before that year, here and in the published history,
 so every historical value is one the model could have given at the time. Standard library only.
 
 Inputs, training start and volatility index were chosen in Dec 2026 with this history in view, so the
@@ -45,6 +50,13 @@ FLOOR_LEVELS = (0.8, 0.9)
 VOL_WINDOWS = (1, 5, 22, 66)
 VOL_RIDGE = 5.0
 MIN_DAILY_VARIANCE = 1e-7
+VOL_TRAIN_FROM = "2001-03-01"
+VOL_FIRST_TEST = 2006
+VOL_MEMORY = 756  # trading days, three years
+VOL_LEVELS = (("calm", 0), ("normal", 40), ("wild", 70))
+TREND_DAYS = 200
+OUTCOME_DAYS = 63  # three months
+MIN_COMBO_DAYS = 60
 
 
 def bands_for(symbol):
@@ -258,35 +270,120 @@ def _quantile(ordered, q):
     return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
 
 
+def realised_vol(rows):
+    """Actual log-price volatility of the 10 trading days ending on each day."""
+    out = [None] * len(rows)
+    total = 0.0
+    for i, row in enumerate(rows):
+        total += row[3]
+        if i >= HORIZON:
+            total -= rows[i - HORIZON][3]
+        if i >= HORIZON:  # the first day has no overnight move
+            out[i] = math.sqrt(max(total, MIN_DAILY_VARIANCE))
+    return out
+
+
+def rank(ordered, value):
+    return 100 * bisect.bisect_left(ordered, value) / len(ordered)
+
+
+def vol_level(index):
+    return [name for name, floor in VOL_LEVELS if index >= floor][-1]
+
+
+def trends(rows):
+    """[(state, percent above the 200-day average)]; None until there is enough history."""
+    out, averages, total = [], [], 0.0
+    for i, row in enumerate(rows):
+        total += row[1]
+        if i >= TREND_DAYS:
+            total -= rows[i - TREND_DAYS][1]
+        averages.append(total / TREND_DAYS if i >= TREND_DAYS - 1 else None)
+        if i < TREND_DAYS + 19:
+            out.append(None)
+            continue
+        above, rising = row[1] > averages[i], averages[i] > averages[i - 20]
+        state = ("up" if rising else "recovering") if above else ("weakening" if rising else "down")
+        out.append((state, (row[1] / averages[i] - 1) * 100))
+    return out
+
+
+def combo_key(state, index):
+    return f"{state if state in ('up', 'down') else 'mixed'}-{vol_level(index)}"
+
+
+def volatility_track_record(rows, forecasts):
+    """How the walk-forward volatility forecasts turned out. forecasts: {row number: expected volatility}."""
+    actual, trend = realised_vol(rows), trends(rows)
+    memory, days, combos, every, indexes = [], [], {}, [], {}
+    for i in range(len(rows)):
+        if actual[i] is not None:
+            bisect.insort(memory, actual[i])
+        if len(memory) > VOL_MEMORY:
+            memory.pop(bisect.bisect_left(memory, actual[i - VOL_MEMORY]))
+        if i not in forecasts or len(memory) < VOL_MEMORY // 3:
+            continue
+        index = indexes[rows[i][0]] = rank(memory, forecasts[i])
+        if i + HORIZON < len(rows):
+            move = abs(math.log(rows[i + HORIZON][1] / rows[i][1]))
+            days.append((index, rank(memory, actual[i + HORIZON]) >= 50, move, move <= forecasts[i]))
+        if i + OUTCOME_DAYS < len(rows) and trend[i]:
+            change = (rows[i + OUTCOME_DAYS][1] / rows[i][1] - 1) * 100
+            combos.setdefault(combo_key(trend[i][0], index), []).append(change)
+            every.append(change)
+    summary = lambda changes: {"days": len(changes), "up": round(statistics.fmean(c > 0 for c in changes), 4),
+                               "bad_case": round(_quantile(sorted(changes), 0.1), 1)}
+    buckets = []
+    for low in range(0, 100, 20):
+        part = [d for d in days if low <= d[0] < low + 20 or (low == 80 and d[0] == 100)]
+        buckets.append({"from": low, "to": low + 20, "days": len(part),
+                        "wilder": round(statistics.fmean(d[1] for d in part), 4) if part else None,
+                        "move": round((math.exp(statistics.fmean(d[2] for d in part)) - 1) * 100, 1) if part else None})
+    return indexes, {
+        "from": rows[min(forecasts)][0], "days": len(days),
+        "hit_rate": round(statistics.fmean((d[0] >= 50) == d[1] for d in days), 4),
+        "within": round(statistics.fmean(d[3] for d in days), 4), "buckets": buckets,
+        "combos": {k: summary(v) for k, v in sorted(combos.items()) if len(v) >= MIN_COMBO_DAYS}, "any": summary(every),
+    }
+
+
 def floors_of(model, raw):
     vol = expected_vol(model, raw)
     return [ratio * vol for ratio in model["floor_ratio"]]
 
 
 def walk_forward(symbol, rows):
-    """Refit every January on earlier data only. Returns (current model, {date: probability}, validation)."""
+    """Refit every January on earlier data only.
+
+    Returns (current model, {date: probability}, {date: volatility index}, validation)."""
     asset = ASSETS[symbol]
     y = labels(rows, asset["drop"])
     years = [int(row[0][:4]) for row in rows]
-    probabilities, model, held = {}, None, {}
-    for year in range(asset["first_test"], years[-1] + 1):
+    probabilities, model, held, expected = {}, None, {}, {}
+    for year in range(VOL_FIRST_TEST, years[-1] + 1):
         test = [i for i, value in enumerate(years) if value == year and rows[i][2]]
         if not test:
             continue
         # Drop the last 10 days before the year: their outcome was not known yet.
         train = [i for i in range(years.index(year) - HORIZON)
-                 if rows[i][2] and y[i] is not None and rows[i][0] >= asset["train_from"]]
+                 if rows[i][2] and y[i] is not None and rows[i][0] >= VOL_TRAIN_FROM]
         if len(train) < 1000:
             raise RuntimeError(f"Not enough history to fit the short-term model for {symbol}")
+        volatility = fit_floors(rows, train)
+        for i in test:
+            expected[i] = expected_vol(volatility, rows[i][2])
+            if y[i] is not None:
+                low = _lowest(rows, i)
+                held.setdefault(year, []).append([low >= floor for floor in floors_of(volatility, rows[i][2])])
+        if year < asset["first_test"]:
+            continue
+        train = [i for i in train if rows[i][0] >= asset["train_from"]]
         previous = [model["intercept"], *model["coef"]] if model else None
         model = fit([_vector(rows[i][2]) for i in train], [int(y[i]) for i in train], previous)
-        model.update(fit_floors(rows, train))
+        model.update(volatility)
         model["trained_through"] = rows[train[-1]][0]
         for i in test:
             probabilities[rows[i][0]] = predict(model, rows[i][2])[0]
-            if y[i] is not None:
-                low = _lowest(rows, i)
-                held.setdefault(year, []).append([low >= floor for floor in floors_of(model, rows[i][2])])
     known = [(probabilities[d], int(y[i])) for i, (d, *_) in enumerate(rows) if d in probabilities and y[i] is not None]
     base = statistics.fmean(e for _, e in known)
     bands = []
@@ -307,7 +404,8 @@ def walk_forward(symbol, rows):
         "auc": round(_auc([p for p, _ in known], [e for _, e in known]), 3), "bands": bands,
         "floors": floors,
     }
-    return model, probabilities, validation
+    indexes, validation["volatility"] = volatility_track_record(rows, expected)
+    return model, probabilities, indexes, validation
 
 
 def snapshot(symbol, model, validation, rows):
@@ -323,6 +421,15 @@ def snapshot(symbol, model, validation, rows):
     weight = [abs(b) for b in model["coef"]]
     technical = sum(w for w, (_, g) in zip(weight, FACTORS) if g == "technical") / sum(weight)
     band = band_of(symbol, p)
+    actual = realised_vol(rows)
+    memory = sorted(v for v in actual[-VOL_MEMORY:] if v is not None)
+    if len(memory) < VOL_MEMORY * 0.9:
+        raise RuntimeError(f"Not enough {symbol} history for the volatility index")
+    vol = expected_vol(model, raw)
+    index = rank(memory, vol)
+    record = validation["volatility"]
+    state, distance = trends(rows)[-1]
+    percent = lambda x: round((math.exp(x) - 1) * 100, 1)
     return {
         "symbol": symbol, "vol_index": ASSETS[symbol]["vol"], "asof": day, "close": round(close, 2), "horizon_days": HORIZON,
         "drop_pct": ASSETS[symbol]["drop"],
@@ -331,6 +438,11 @@ def snapshot(symbol, model, validation, rows):
         "auc": validation["auc"], "validated_from": validation["from"], "bands": validation["bands"],
         "floors": [{**checked, "price": round(close * math.exp(floor), 2), "pct": round((math.exp(floor) - 1) * 100, 1)}
                    for checked, floor in zip(validation["floors"], floors_of(model, raw))],
+        "volatility": {"index": round(index), "level": vol_level(index), "move_pct": percent(vol),
+                       "last_two_weeks_pct": percent(actual[-1]), "hit_rate": record["hit_rate"], "within": record["within"],
+                       "from": record["from"], "buckets": record["buckets"]},
+        "trend": {"state": state, "vs_average_pct": round(distance, 1),
+                  "after": record["combos"].get(combo_key(state, index)), "any": record["any"]},
         "technical_weight": round(technical, 3),
         "technical_effect": round(groups["technical"], 2), "trend_effect": round(groups["trend"], 2),
         "factors": [{"id": fid, "group": g, "display": shown[fid], "effect": round(effects[fid], 2),

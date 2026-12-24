@@ -150,7 +150,7 @@ def main() -> None:
             "macro_score": round(subset(MACRO_IDS), 2),
             "spec_score": round(subset(SPEC_IDS), 2),
             "spy_close": round(spy_bar["c"], 4),
-            "short_probability": {s: rounded(p.get(day_text), 4) for s, (_, p, _) in forecasts.items()},
+            "short_probability": {s: rounded(p.get(day_text), 4) for s, (_, p, _, _) in forecasts.items()},
             "factor_scores": {item["id"]: item["score"] for item in signals},
         })
     if len(rows) < 500 or rows[-1]["date"] < (today - timedelta(days=10)).isoformat():
@@ -168,7 +168,7 @@ def main() -> None:
             "macro": macro_source,
             "factor_model": "scripts/update_data.py",
         },
-        "short_term": {s: {k: v[k] for k in ("base_rate", "auc", "from")} for s, (_, _, v) in forecasts.items()},
+        "short_term": {s: {k: v[k] for k in ("base_rate", "auc", "from")} for s, (*_, v) in forecasts.items()},
         "metrics": {str(horizon): summarize(rows, horizon) for horizon in HORIZONS},
         "days": rows,
     }
@@ -178,9 +178,9 @@ def main() -> None:
         "target": f"The ETF closes at least drop_pct below today's close within {short_term.HORIZON} trading days",
         "method": "Ridge logistic regression refitted each January on earlier data only; see scripts/short_term.py.",
         "assets": {s: {"drop_pct": short_term.ASSETS[s]["drop"], "validation": v, "model": m}
-                   for s, (m, _, v) in forecasts.items()},
+                   for s, (m, _, _, v) in forecasts.items()},
     }, ensure_ascii=False, indent=1) + "\n")
-    print(json.dumps({"short_term": {s: v for s, (_, _, v) in forecasts.items()}}))
+    print(json.dumps({"short_term": {s: v for s, (*_, v) in forecasts.items()}}))
     print(json.dumps({"days": len(rows), "start": rows[0]["date"], "end": rows[-1]["date"], "metrics": result["metrics"]}, ensure_ascii=False))
 
 
