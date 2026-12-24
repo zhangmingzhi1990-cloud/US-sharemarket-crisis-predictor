@@ -10,6 +10,10 @@
   const fmt = (value, digits = 2) => value == null ? '样本不足' : Number(value).toFixed(digits);
   const pct = value => value == null ? '样本不足' : (100 * value).toFixed(1) + '%';
 
+  const asset = () => window.shortAsset || 'SPY';
+  const probabilityOf = row => row.short_probability?.[asset()];
+  const share = (row, id) => row.short_probability?.[id] == null ? '—' : Math.round(row.short_probability[id] * 100) + '%';
+
   function chooseRange() {
     if (!data) return;
     const all = data.days;
@@ -45,11 +49,11 @@
     const x = i => left + pw * i / Math.max(1, visible.length - 1);
     const sy = score => top + ph * (1 - score / 10);
     const py = value => top + ph * (hi - value) / (hi - lo);
-    const probabilities = visible.map(row => row.short_probability);
+    const probabilities = visible.map(probabilityOf);
     const shortMax = Math.max(.4, Math.ceil(10 * Math.max(...probabilities.map(p => p ?? 0))) / 10);
     const pp = p => shortTop + shortHeight * (1 - p / shortMax);
-    const shortPoints = visible.map((row, i) => row.short_probability == null ? '' : `${x(i).toFixed(1)},${pp(row.short_probability).toFixed(1)}`).filter(Boolean).join(' ');
-    const shortBase = data.short_term?.base_rate;
+    const shortPoints = probabilities.map((p, i) => p == null ? '' : `${x(i).toFixed(1)},${pp(p).toFixed(1)}`).filter(Boolean).join(' ');
+    const shortBase = data.short_term?.[asset()]?.base_rate;
     const shortPanel = [0, shortMax].map(tick => `<line x1="${left}" x2="${width - right}" y1="${pp(tick).toFixed(1)}" y2="${pp(tick).toFixed(1)}" stroke="#273452"/><text x="${left - 8}" y="${(pp(tick) + 4).toFixed(1)}" text-anchor="end" fill="#aebbd4" font-size="12">${Math.round(tick * 100)}%</text>`).join('')
       + (shortBase ? `<line x1="${left}" x2="${width - right}" y1="${pp(shortBase).toFixed(1)}" y2="${pp(shortBase).toFixed(1)}" stroke="#dbe5f9" stroke-dasharray="5 5" opacity=".55"/><text x="${width - right + 7}" y="${(pp(shortBase) + 4).toFixed(1)}" fill="#aebbd4" font-size="12">平时</text>` : '')
       + `<polyline fill="none" stroke="#ff9fb2" stroke-width="2" stroke-linejoin="round" points="${shortPoints}"/>`;
@@ -85,10 +89,10 @@
     document.getElementById('backtestScorePoint').setAttribute('cy', plot.sy(row.score));
     document.getElementById('backtestSpyPoint').setAttribute('cx', x);
     document.getElementById('backtestSpyPoint').setAttribute('cy', plot.py(plot.normalized[selected]));
-    const shortPoint = document.getElementById('backtestShortPoint'), probability = row.short_probability;
+    const shortPoint = document.getElementById('backtestShortPoint'), probability = probabilityOf(row);
     shortPoint.setAttribute('visibility', probability == null ? 'hidden' : 'visible');
     if (probability != null) { shortPoint.setAttribute('cx', x); shortPoint.setAttribute('cy', plot.pp(probability)); }
-    readout.textContent = `${row.date} · 长期指数 ${fmt(row.score)} / 10 · 两周回调概率 ${probability == null ? '—' : Math.round(probability * 100) + '%'} · SPY ${fmt(plot.normalized[selected], 1)}（区间首日=100） · 宏观 ${fmt(row.macro_score)} · 投机/广度 ${fmt(row.spec_score)}`;
+    readout.textContent = `${row.date} · 长期指数 ${fmt(row.score)} / 10 · 两周回调概率：大盘 ${share(row, 'SPY')}，科技股 ${share(row, 'QQQ')}，AI 芯片 ${share(row, 'SMH')} · SPY ${fmt(plot.normalized[selected], 1)}（区间首日=100） · 宏观 ${fmt(row.macro_score)} · 投机/广度 ${fmt(row.spec_score)}`;
   }
 
   function renderMetrics() {
@@ -121,6 +125,7 @@
     chooseRange();
   }));
   slider.addEventListener('input', showSelected);
+  window.addEventListener('shortasset', () => { if (visible.length) renderChart(); });
   window.addEventListener('resize', () => { if (visible.length) renderChart(); });
   loadBacktest();
 })();

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import short_term
 from update_data import (FRED_IDS, MACRO_IDS, SHORT_MODEL, SPEC_IDS, SYMBOLS, build, cpi_yoy,
-                         fetch_macro, nasdaq_ohlc, short_term_inputs)
+                         fetch_macro, nasdaq_ohlc, short_term_rows, vix_closes)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,8 +122,10 @@ def main() -> None:
     equity = {symbol: nasdaq_history(symbol, today) for symbol in SYMBOLS}
     # The short-term model trains from 2009; the index needs 12 months of CPI before START.
     fred, macro_source = fetch_macro(start="2008-12-01")
-    spy, vix = short_term_inputs(date(2008, 9, 1))
-    model, probability, validation = short_term.walk_forward(short_term.features(spy, vix, fred))
+    first = date(2008, 9, 1)
+    vix = vix_closes(first)
+    forecasts = {symbol: short_term.walk_forward(symbol, short_term_rows(symbol, first, vix, fred))
+                 for symbol in short_term.ASSETS}
     macro_history = asof_series(fred)
     by_date = {symbol: {bar["date"]: i for i, bar in enumerate(bars)}
                for symbol, bars in equity.items()}
@@ -148,7 +150,7 @@ def main() -> None:
             "macro_score": round(subset(MACRO_IDS), 2),
             "spec_score": round(subset(SPEC_IDS), 2),
             "spy_close": round(spy_bar["c"], 4),
-            "short_probability": rounded(probability.get(day_text), 4),
+            "short_probability": {s: rounded(p.get(day_text), 4) for s, (_, p, _) in forecasts.items()},
             "factor_scores": {item["id"]: item["score"] for item in signals},
         })
     if len(rows) < 500 or rows[-1]["date"] < (today - timedelta(days=10)).isoformat():
@@ -166,18 +168,19 @@ def main() -> None:
             "macro": macro_source,
             "factor_model": "scripts/update_data.py",
         },
-        "short_term": {"base_rate": validation["base_rate"], "auc": validation["auc"], "from": validation["from"]},
+        "short_term": {s: {k: v[k] for k in ("base_rate", "auc", "from")} for s, (_, _, v) in forecasts.items()},
         "metrics": {str(horizon): summarize(rows, horizon) for horizon in HORIZONS},
         "days": rows,
     }
     OUTPUT.parent.mkdir(exist_ok=True)
     OUTPUT.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
     SHORT_MODEL.write_text(json.dumps({
-        "target": f"SPY closes >= {short_term.DROP:g}% below today's close within {short_term.HORIZON} trading days",
+        "target": f"The ETF closes at least drop_pct below today's close within {short_term.HORIZON} trading days",
         "method": "Ridge logistic regression refitted each January on earlier data only; see scripts/short_term.py.",
-        "validation": validation, "model": model,
+        "assets": {s: {"drop_pct": short_term.ASSETS[s]["drop"], "validation": v, "model": m}
+                   for s, (m, _, v) in forecasts.items()},
     }, ensure_ascii=False, indent=1) + "\n")
-    print(json.dumps({"short_term": validation}))
+    print(json.dumps({"short_term": {s: v for s, (_, _, v) in forecasts.items()}}))
     print(json.dumps({"days": len(rows), "start": rows[0]["date"], "end": rows[-1]["date"], "metrics": result["metrics"]}, ensure_ascii=False))
 
 

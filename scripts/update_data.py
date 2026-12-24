@@ -69,17 +69,22 @@ def yahoo_ohlc(symbol,start):
     return dict(sorted(out.items()))
 def yahoo_bars(symbol):
     return [{'t':d,'c':bar[2]} for d,bar in yahoo_ohlc(symbol,datetime.now(NEW_YORK).date()-timedelta(days=35)).items()]
-def short_term_inputs(start):
-    """SPY sessions that have closed, and VIX closes, from `start` on."""
+def closed_sessions(rows):
     now=datetime.now(NEW_YORK); today=now.date().isoformat(); done=(now.hour,now.minute)>=(16,15)
-    keep=lambda rows:{d:v for d,v in rows.items() if d<today or (d==today and done)}
-    vix={d:bar[2] for d,bar in yahoo_ohlc('^VIX',start).items()}; vix.update(dict(cboe_vix()))
-    return keep(yahoo_ohlc('SPY',start)),keep(vix)
-def short_term_forecast(macro):
-    saved=loadj(SHORT_MODEL,{})
-    if 'model' not in saved:raise RuntimeError('data/short_term.json has not been built yet')
-    spy,vix=short_term_inputs(datetime.now(NEW_YORK).date()-timedelta(days=550))
-    return short_term.snapshot(saved['model'],saved['validation'],short_term.features(spy,vix,macro))
+    return {d:v for d,v in rows.items() if d<today or (d==today and done)}
+def vix_closes(start):
+    vix={d:bar[2] for d,bar in yahoo_ohlc('^VIX',start).items()}; vix.update(dict(cboe_vix())); return closed_sessions(vix)
+def short_term_rows(symbol,start,vix,macro):
+    return short_term.features(closed_sessions(yahoo_ohlc(symbol,start)),vix,macro)
+def short_term_forecasts(macro,previous):
+    # Each ETF stands alone: if one fails, its previous forecast stays and shows its own date.
+    out=dict(previous or {}); start=datetime.now(NEW_YORK).date()-timedelta(days=550)
+    try:saved=loadj(SHORT_MODEL,{})['assets']; vix=vix_closes(start)
+    except Exception as e:print('Short-term forecasts failed, keeping the previous ones:',repr(e)); return out
+    for symbol in short_term.ASSETS:
+        try:out[symbol]=short_term.snapshot(symbol,saved[symbol]['model'],saved[symbol]['validation'],short_term_rows(symbol,start,vix,macro))
+        except Exception as e:print(f'Short-term forecast for {symbol} failed, keeping the previous one:',repr(e))
+    return out
 def alpaca_bars(symbols):
     key=os.getenv('ALPACA_API_KEY','').strip(); sec=os.getenv('ALPACA_API_SECRET','').strip()
     if not key or not sec:return None
@@ -246,9 +251,7 @@ def main():
     DATA.mkdir(exist_ok=True); eq,provider=fetch_equities(); fred,macro_source=fetch_macro()
     m={k:fred[sid][-1][1] for k,sid in FRED_IDS.items() if k!='CORE_CPI'}
     m['CORE_CPI_YOY']=core_cpi_yoy(fred)
-    previous=loadj(LATEST,{}); short=previous.get('short_term')
-    try:short=short_term_forecast(fred)
-    except Exception as e:print('Short-term forecast failed, keeping the previous one:',e)  # it carries its own date
+    short=short_term_forecasts(fred,loadj(LATEST,{}).get('forecasts'))
     signals=build(eq,m,loadj(OVERRIDES,{'signals':{}})); total=sum(s['score']*s['weight'] for s in signals)/100
     sub=lambda ids:sum(s['score']*s['weight'] for s in signals if s['id'] in ids)/sum(s['weight'] for s in signals if s['id'] in ids)
     now=datetime.now(timezone.utc); syd=now.astimezone(ZoneInfo('Australia/Sydney')); market={}
@@ -257,6 +260,6 @@ def main():
     for key,display in {'VIX':fn(m['VIX']),'DGS10':fn(m['DGS10'],3,s='%'),'DGS2':fn(m['DGS2'],3,s='%'),'BRENT':fn(m['BRENT'],2,'$'),'WTI':fn(m['WTI'],2,'$')}.items():
         observed=fred[FRED_IDS[key]][-1][0]
         market[key]={'display':f'{display} ({observed})','asof':observed}
-    payload={'version':2,'updated_at':now.isoformat(),'updated_at_display':syd.strftime('%Y-%m-%d %H:%M Sydney'),'freshness':'自动更新' if provider=='Alpaca' else '自动更新 · 后备行情','provider_note':f'股票/ETF: {provider}；宏观: {macro_source}（括号内为数据日期）。GitHub Action 每小时重算。','score':round(total,2),'macro_score':round(sub(MACRO_IDS),2),'spec_score':round(sub(SPEC_IDS),2),'short_term':short,'signals':signals,'market':market}
-    LATEST.write_text(json.dumps(payload,ensure_ascii=False,indent=2)); hist=loadj(HISTORY,[]); hist.append({'updated_at':now.isoformat(),'score':payload['score'],'macro_score':payload['macro_score'],'spec_score':payload['spec_score'],'short_probability':short['probability'] if short else None}); HISTORY.write_text(json.dumps(hist[-1000:],ensure_ascii=False,indent=2)); print(json.dumps({'score':payload['score'],'short_term':short and [short['asof'],short['probability']],'provider':provider,'updated':payload['updated_at_display']},ensure_ascii=False))
+    payload={'version':2,'updated_at':now.isoformat(),'updated_at_display':syd.strftime('%Y-%m-%d %H:%M Sydney'),'freshness':'自动更新' if provider=='Alpaca' else '自动更新 · 后备行情','provider_note':f'股票/ETF: {provider}；宏观: {macro_source}（括号内为数据日期）。GitHub Action 每小时重算。','score':round(total,2),'macro_score':round(sub(MACRO_IDS),2),'spec_score':round(sub(SPEC_IDS),2),'forecasts':short,'signals':signals,'market':market}
+    LATEST.write_text(json.dumps(payload,ensure_ascii=False,indent=2)); hist=loadj(HISTORY,[]); hist.append({'updated_at':now.isoformat(),'score':payload['score'],'macro_score':payload['macro_score'],'spec_score':payload['spec_score'],'short_probability':{k:v['probability'] for k,v in short.items()}}); HISTORY.write_text(json.dumps(hist[-1000:],ensure_ascii=False,indent=2)); print(json.dumps({'score':payload['score'],'short_term':{k:[v['asof'],v['probability']] for k,v in short.items()},'provider':provider,'updated':payload['updated_at_display']},ensure_ascii=False))
 if __name__=='__main__':main()

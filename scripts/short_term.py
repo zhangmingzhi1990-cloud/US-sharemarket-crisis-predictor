@@ -1,7 +1,8 @@
-"""Two-week pullback forecast for SPY: mostly technicals, plus two big-trend inputs.
+"""Two-week pullback forecasts: mostly technicals, plus two big-trend inputs.
 
-Target: probability that SPY closes at least 3% below today's close at some point in the next 10
-trading days. A small ridge logistic regression on six inputs, standard library only.
+One model each for the broad market (SPY), tech (QQQ) and AI chips (SMH). Target: probability that
+the ETF closes at least `drop` percent below today's close at some point in the next 10 trading days.
+Each is a small ridge logistic regression on the same six inputs, standard library only.
 
 The model is refitted once a year on data that ended before that year, both here and in the
 published history, so every historical probability is one the model could have given at the time.
@@ -16,7 +17,6 @@ import statistics
 from datetime import date, timedelta
 
 HORIZON = 10
-DROP = 3.0  # percent
 TRAIN_FROM = date(2009, 1, 1)
 FIRST_TEST_YEAR = 2014
 RIDGE = 10.0
@@ -29,7 +29,17 @@ FACTORS = [  # id, group
     ("policy_gap", "trend"),
     ("oil", "trend"),
 ]
-BANDS = [("low", 0.0), ("normal", 0.12), ("elevated", 0.20), ("high", 0.30)]
+# Band floors for normal / elevated / high sit near 0.65, 1.1 and 1.6 times each ETF's usual rate.
+# QQQ has no "high" band: past pullbacks were no more frequent above 22% than between 15% and 22%.
+ASSETS = {
+    "SPY": {"drop": 3.0, "floors": (0.12, 0.20, 0.30)},
+    "QQQ": {"drop": 5.0, "floors": (0.09, 0.15)},
+    "SMH": {"drop": 5.0, "floors": (0.15, 0.25, 0.36)},
+}
+
+
+def bands_for(symbol):
+    return list(zip(("low", "normal", "elevated", "high"), (0.0, *ASSETS[symbol]["floors"])))
 
 
 def _next_day(day):
@@ -99,11 +109,11 @@ def _vector(raw):
     return [math.log(raw["vix"]), math.log(raw["atr"]), raw["rsi"], raw["ma50"], raw["policy_gap"], raw["oil"]]
 
 
-def labels(rows):
+def labels(rows, drop):
     """True/False once the next 10 closes are known, else None."""
     closes = [c for _, c, _ in rows]
     return [None if i + HORIZON >= len(closes)
-            else (1 - min(closes[i + 1:i + HORIZON + 1]) / closes[i]) * 100 >= DROP
+            else (1 - min(closes[i + 1:i + HORIZON + 1]) / closes[i]) * 100 >= drop
             for i in range(len(closes))]
 
 
@@ -174,8 +184,8 @@ def predict(model, raw):
     return p, effects, groups
 
 
-def band_of(p):
-    return [name for name, floor in BANDS if p >= floor][-1]
+def band_of(symbol, p):
+    return [name for name, floor in bands_for(symbol) if p >= floor][-1]
 
 
 def _auc(scores, events):
@@ -194,9 +204,9 @@ def _auc(scores, events):
     return (total - positives * (positives + 1) / 2) / (positives * negatives)
 
 
-def walk_forward(rows):
+def walk_forward(symbol, rows):
     """Refit every January on earlier data only. Returns (current model, {date: probability}, validation)."""
-    y = labels(rows)
+    y = labels(rows, ASSETS[symbol]["drop"])
     years = [int(d[:4]) for d, _, _ in rows]
     probabilities, model = {}, None
     for year in range(FIRST_TEST_YEAR, years[-1] + 1):
@@ -215,8 +225,9 @@ def walk_forward(rows):
     known = [(probabilities[d], int(y[i])) for i, (d, _, _) in enumerate(rows) if d in probabilities and y[i] is not None]
     base = statistics.fmean(e for _, e in known)
     bands = []
-    for k, (name, floor) in enumerate(BANDS):
-        ceiling = BANDS[k + 1][1] if k + 1 < len(BANDS) else 1.01
+    levels = bands_for(symbol)
+    for k, (name, floor) in enumerate(levels):
+        ceiling = levels[k + 1][1] if k + 1 < len(levels) else 1.01
         hits = [e for p, e in known if floor <= p < ceiling]
         bands.append({"id": name, "from": floor, "to": min(ceiling, 1.0), "days": len(hits),
                       "rate": round(statistics.fmean(hits), 4) if hits else None})
@@ -227,11 +238,11 @@ def walk_forward(rows):
     return model, probabilities, validation
 
 
-def snapshot(model, validation, rows):
+def snapshot(symbol, model, validation, rows):
     """The latest complete session's forecast, ready for latest.json."""
     day, close, raw = rows[-1]
     if raw is None:
-        raise RuntimeError(f"Missing inputs for {day}")
+        raise RuntimeError(f"Missing {symbol} inputs for {day}")
     p, effects, groups = predict(model, raw)
     shown = {
         "vix": f"{raw['vix']:.2f}", "atr": f"{raw['atr']:.2f}%", "rsi": f"{raw['rsi']:.0f}",
@@ -239,9 +250,10 @@ def snapshot(model, validation, rows):
     }
     weight = [abs(b) for b in model["coef"]]
     technical = sum(w for w, (_, g) in zip(weight, FACTORS) if g == "technical") / sum(weight)
-    band = band_of(p)
+    band = band_of(symbol, p)
     return {
-        "asof": day, "spy_close": round(close, 2), "horizon_days": HORIZON, "drop_pct": DROP,
+        "symbol": symbol, "asof": day, "close": round(close, 2), "horizon_days": HORIZON,
+        "drop_pct": ASSETS[symbol]["drop"],
         "probability": round(p, 4), "base_rate": validation["base_rate"], "band": band,
         "band_rate": next(b["rate"] for b in validation["bands"] if b["id"] == band),
         "auc": validation["auc"], "validated_from": validation["from"], "bands": validation["bands"],
