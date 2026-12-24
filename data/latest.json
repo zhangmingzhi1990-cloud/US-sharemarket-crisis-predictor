@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "updated_at": "2026-12-24T12:26:12.524926+00:00",
-  "updated_at_display": "2026-12-24 23:26 Sydney",
+  "updated_at": "2026-12-24T17:44:40.378802+00:00",
+  "updated_at_display": "2026-12-25 04:44 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 5.05,
+  "score": 5.38,
   "macro_score": 8.33,
-  "spec_score": 2.96,
+  "spec_score": 3.49,
   "forecasts": {
     "SPY": {
       "symbol": "SPY",
@@ -339,29 +339,29 @@
   "signals": [
     {
       "id": "hood",
-      "score": 0,
-      "raw_display": "HOOD 5D +17.28%",
+      "score": 1.39,
+      "raw_display": "HOOD 5D +5.22%",
       "note": "euphoria后的5日回撤",
       "weight": 14
     },
     {
       "id": "hoodqqq",
-      "score": 0,
-      "raw_display": "5D相对 +11.28%",
+      "score": 1.35,
+      "raw_display": "5D相对 +3.31%",
       "note": "HOOD相对QQQ越弱，风险越高",
       "weight": 14
     },
     {
       "id": "arkk",
-      "score": 4.48,
-      "raw_display": "高beta相对 -1.69%",
+      "score": 5.57,
+      "raw_display": "高beta相对 -2.94%",
       "note": "ARKK/SMH/XBI相对QQQ",
       "weight": 10
     },
     {
       "id": "breadth",
-      "score": 5.87,
-      "raw_display": "breadth相对 -2.46%",
+      "score": 3.58,
+      "raw_display": "breadth相对 -0.50%",
       "note": "RSP/SPY + IWM/QQQ代理",
       "weight": 10
     },
@@ -409,36 +409,36 @@
     },
     {
       "id": "riskoff",
-      "score": 0.97,
-      "raw_display": "1D basket +1.02%",
+      "score": 2.19,
+      "raw_display": "1D basket +0.41%",
       "note": "QQQ/IWM/ARKK/XBI平均",
       "weight": 5
     }
   ],
   "market": {
     "SPY": {
-      "display": "734.44 (+0.79%)"
+      "display": "738.94 (+0.61%)"
     },
     "QQQ": {
-      "display": "677.26 (+1.21%)"
+      "display": "680.10 (+0.42%)"
     },
     "HOOD": {
-      "display": "75.76 (+0.60%)"
+      "display": "76.21 (+0.59%)"
     },
     "ARKK": {
-      "display": "76.74 (+1.36%)"
+      "display": "77.23 (+0.64%)"
     },
     "SMH": {
-      "display": "451.68 (+1.76%)"
+      "display": "449.21 (-0.55%)"
     },
     "XBI": {
-      "display": "157.14 (+1.05%)"
+      "display": "157.23 (+0.06%)"
     },
     "IWM": {
-      "display": "266.77 (+0.45%)"
+      "display": "268.14 (+0.51%)"
     },
     "RSP": {
-      "display": "216.06 (+0.72%)"
+      "display": "217.76 (+0.79%)"
     },
     "VIX": {
       "display": "15.68 (2026-12-23)",
