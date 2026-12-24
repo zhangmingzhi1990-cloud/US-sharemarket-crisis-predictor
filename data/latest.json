@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updated_at": "2026-12-24T22:55:19.294820+00:00",
-  "updated_at_display": "2026-12-25 09:55 Sydney",
+  "updated_at": "2026-12-24T23:05:25.311671+00:00",
+  "updated_at_display": "2026-12-25 10:05 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
   "score": 5.32,
@@ -16,7 +16,7 @@
       "horizon_days": 10,
       "drop_pct": 3.0,
       "probability": 0.1842,
-      "base_rate": 0.1884,
+      "base_rate": 0.1883,
       "band": "normal",
       "band_rate": 0.1739,
       "auc": 0.674,
@@ -47,28 +47,88 @@
           "id": "high",
           "from": 0.3,
           "to": 1.0,
-          "days": 380,
-          "rate": 0.4342
+          "days": 381,
+          "rate": 0.4331
         }
       ],
       "floors": [
         {
           "level": 0.8,
-          "held": 0.7938,
-          "worst_year": 2022,
-          "worst_held": 0.6454,
-          "price": 723.63,
-          "pct": -2.2
+          "held": 0.8113,
+          "worst_year": 2008,
+          "worst_held": 0.664,
+          "price": 722.97,
+          "pct": -2.3
         },
         {
           "level": 0.9,
-          "held": 0.8863,
+          "held": 0.8918,
           "worst_year": 2022,
-          "worst_held": 0.757,
-          "price": 715.31,
+          "worst_held": 0.7689,
+          "price": 715.09,
           "pct": -3.4
         }
       ],
+      "volatility": {
+        "index": 38,
+        "level": "calm",
+        "move_pct": 2.2,
+        "last_two_weeks_pct": 3.0,
+        "hit_rate": 0.795,
+        "within": 0.7194,
+        "from": "2006-01-03",
+        "buckets": [
+          {
+            "from": 0,
+            "to": 20,
+            "days": 855,
+            "wilder": 0.069,
+            "move": 1.4
+          },
+          {
+            "from": 20,
+            "to": 40,
+            "days": 1163,
+            "wilder": 0.1788,
+            "move": 1.7
+          },
+          {
+            "from": 40,
+            "to": 60,
+            "days": 1195,
+            "wilder": 0.4084,
+            "move": 2.0
+          },
+          {
+            "from": 60,
+            "to": 80,
+            "days": 1078,
+            "wilder": 0.7477,
+            "move": 2.9
+          },
+          {
+            "from": 80,
+            "to": 100,
+            "days": 977,
+            "wilder": 0.9744,
+            "move": 3.9
+          }
+        ]
+      },
+      "trend": {
+        "state": "up",
+        "vs_average_pct": 0.4,
+        "after": {
+          "days": 1905,
+          "up": 0.7123,
+          "bad_case": -4.4
+        },
+        "any": {
+          "days": 5215,
+          "up": 0.712,
+          "bad_case": -7.2
+        }
+      },
       "technical_weight": 0.675,
       "technical_effect": -3.22,
       "trend_effect": 3.81,
@@ -125,7 +185,7 @@
       "horizon_days": 10,
       "drop_pct": 5.0,
       "probability": 0.1469,
-      "base_rate": 0.1356,
+      "base_rate": 0.1355,
       "band": "normal",
       "band_rate": 0.158,
       "auc": 0.707,
@@ -156,8 +216,8 @@
           "id": "high",
           "from": 0.22,
           "to": 1.0,
-          "days": 621,
-          "rate": 0.3205
+          "days": 622,
+          "rate": 0.3199
         }
       ],
       "floors": [
@@ -178,6 +238,66 @@
           "pct": -4.7
         }
       ],
+      "volatility": {
+        "index": 40,
+        "level": "normal",
+        "move_pct": 3.2,
+        "last_two_weeks_pct": 4.6,
+        "hit_rate": 0.7988,
+        "within": 0.6705,
+        "from": "2006-01-03",
+        "buckets": [
+          {
+            "from": 0,
+            "to": 20,
+            "days": 734,
+            "wilder": 0.064,
+            "move": 2.0
+          },
+          {
+            "from": 20,
+            "to": 40,
+            "days": 1309,
+            "wilder": 0.165,
+            "move": 2.3
+          },
+          {
+            "from": 40,
+            "to": 60,
+            "days": 1144,
+            "wilder": 0.4003,
+            "move": 2.8
+          },
+          {
+            "from": 60,
+            "to": 80,
+            "days": 1117,
+            "wilder": 0.7645,
+            "move": 3.5
+          },
+          {
+            "from": 80,
+            "to": 100,
+            "days": 964,
+            "wilder": 0.9699,
+            "move": 4.6
+          }
+        ]
+      },
+      "trend": {
+        "state": "weakening",
+        "vs_average_pct": -1.1,
+        "after": {
+          "days": 233,
+          "up": 0.8155,
+          "bad_case": -3.6
+        },
+        "any": {
+          "days": 5215,
+          "up": 0.7248,
+          "bad_case": -8.0
+        }
+      },
       "technical_weight": 0.782,
       "technical_effect": 0.7,
       "trend_effect": 2.09,
@@ -265,14 +385,14 @@
           "id": "high",
           "from": 0.36,
           "to": 1.0,
-          "days": 650,
-          "rate": 0.3908
+          "days": 651,
+          "rate": 0.3902
         }
       ],
       "floors": [
         {
           "level": 0.8,
-          "held": 0.8065,
+          "held": 0.8066,
           "worst_year": 2018,
           "worst_held": 0.6454,
           "price": 416.91,
@@ -280,13 +400,73 @@
         },
         {
           "level": 0.9,
-          "held": 0.8889,
+          "held": 0.889,
           "worst_year": 2018,
           "worst_held": 0.745,
           "price": 405.24,
           "pct": -9.7
         }
       ],
+      "volatility": {
+        "index": 53,
+        "level": "normal",
+        "move_pct": 6.9,
+        "last_two_weeks_pct": 10.6,
+        "hit_rate": 0.7806,
+        "within": 0.6855,
+        "from": "2006-01-03",
+        "buckets": [
+          {
+            "from": 0,
+            "to": 20,
+            "days": 587,
+            "wilder": 0.1499,
+            "move": 3.5
+          },
+          {
+            "from": 20,
+            "to": 40,
+            "days": 1376,
+            "wilder": 0.2064,
+            "move": 3.3
+          },
+          {
+            "from": 40,
+            "to": 60,
+            "days": 1092,
+            "wilder": 0.4212,
+            "move": 3.9
+          },
+          {
+            "from": 60,
+            "to": 80,
+            "days": 1216,
+            "wilder": 0.7664,
+            "move": 4.8
+          },
+          {
+            "from": 80,
+            "to": 100,
+            "days": 997,
+            "wilder": 0.9448,
+            "move": 5.4
+          }
+        ]
+      },
+      "trend": {
+        "state": "weakening",
+        "vs_average_pct": -15.2,
+        "after": {
+          "days": 263,
+          "up": 0.7567,
+          "bad_case": -4.5
+        },
+        "any": {
+          "days": 5215,
+          "up": 0.6825,
+          "bad_case": -12.2
+        }
+      },
       "technical_weight": 0.787,
       "technical_effect": 2.83,
       "trend_effect": 3.35,
