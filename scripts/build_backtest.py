@@ -17,7 +17,7 @@ from pathlib import Path
 
 import short_term
 from update_data import (FRED_IDS, MACRO_IDS, SHORT_MODEL, SPEC_IDS, SYMBOLS, build, cpi_yoy,
-                         fetch_macro, nasdaq_ohlc, short_term_rows, vix_closes)
+                         fetch_macro, nasdaq_ohlc, short_term_rows, volatility_closes)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ HORIZONS = (5, 10, 20)
 
 
 def nasdaq_history(symbol: str, end: date) -> list[dict]:
-    out = [{"date": day, "c": bar[2]} for day, bar in sorted(nasdaq_ohlc(symbol, START, end).items())]
+    out = [{"date": day, "c": bar[-1]} for day, bar in sorted(nasdaq_ohlc(symbol, START, end).items())]
     if len(out) < 100:
         raise RuntimeError(f"Invalid Nasdaq history for {symbol}")
     return out
@@ -120,11 +120,11 @@ def summarize(rows: list[dict], horizon: int) -> dict:
 def main() -> None:
     today = datetime.now(timezone.utc).date()
     equity = {symbol: nasdaq_history(symbol, today) for symbol in SYMBOLS}
-    # The short-term model trains from 2009; the index needs 12 months of CPI before START.
-    fred, macro_source = fetch_macro(start="2008-12-01")
-    first = date(2008, 9, 1)
-    vix = vix_closes(first)
-    forecasts = {symbol: short_term.walk_forward(symbol, short_term_rows(symbol, first, vix, fred))
+    # The short-term models train from 2001; the index needs 12 months of CPI before START.
+    fred, macro_source = fetch_macro(start="2000-07-01")
+    first = date(2000, 6, 1)
+    volatility = volatility_closes(first)
+    forecasts = {symbol: short_term.walk_forward(symbol, short_term_rows(symbol, first, volatility, fred))
                  for symbol in short_term.ASSETS}
     macro_history = asof_series(fred)
     by_date = {symbol: {bar["date"]: i for i, bar in enumerate(bars)}

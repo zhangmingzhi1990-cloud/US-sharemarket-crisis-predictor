@@ -1,13 +1,20 @@
-"""Two-week pullback forecasts: mostly technicals, plus two big-trend inputs.
+"""Two-week pullback forecasts and price floors: mostly technicals, plus two big-trend inputs.
 
-One model each for the broad market (SPY), tech (QQQ) and AI chips (SMH). Target: probability that
-the ETF closes at least `drop` percent below today's close at some point in the next 10 trading days.
-Each is a small ridge logistic regression on the same six inputs, standard library only.
+One model each for the broad market (SPY), tech (QQQ) and AI chips (SMH).
 
-The model is refitted once a year on data that ended before that year, both here and in the
-published history, so every historical probability is one the model could have given at the time.
-The six inputs were chosen in Dec 2026 with this same history in view, so the published accuracy is
-still somewhat flattering; readings after that date are the clean test.
+* Pullback probability: the chance that the ETF closes at least `drop` percent below today's close at
+  some point in the next 10 trading days. A small ridge logistic regression on six inputs.
+* Price floors: the levels that the lowest close of the next 10 trading days stays above about 80% and
+  90% of the time. Expected volatility comes from a regression on recent daily ranges and the implied
+  volatility index; the floor is that volatility times the matching historical quantile.
+
+Both are refitted once a year on data that ended before that year, here and in the published history,
+so every historical value is one the model could have given at the time. Standard library only.
+
+Inputs, training start and volatility index were chosen in Dec 2026 with this history in view, so the
+published accuracy is still somewhat flattering; readings after that date are the clean test. For QQQ
+and SMH, candidates had to improve both 2006-2015 and 2016-2026 to be kept. Boosted trees, pooled
+training, faster refits and extra inputs (relative strength, distance from the high, MOVE) did not.
 """
 from __future__ import annotations
 
@@ -17,8 +24,6 @@ import statistics
 from datetime import date, timedelta
 
 HORIZON = 10
-TRAIN_FROM = date(2009, 1, 1)
-FIRST_TEST_YEAR = 2014
 RIDGE = 10.0
 Z_CAP = 4.0
 FACTORS = [  # id, group
@@ -29,17 +34,21 @@ FACTORS = [  # id, group
     ("policy_gap", "trend"),
     ("oil", "trend"),
 ]
-# Band floors for normal / elevated / high sit near 0.65, 1.1 and 1.6 times each ETF's usual rate.
-# QQQ has no "high" band: past pullbacks were no more frequent above 22% than between 15% and 22%.
+# Bands start near 0.65, 1.1 and 1.6 times each ETF's usual rate. Training from 2001 (two more bear
+# markets) and using VXN helped QQQ and SMH; SPY did better with VIX and data from 2009.
 ASSETS = {
-    "SPY": {"drop": 3.0, "floors": (0.12, 0.20, 0.30)},
-    "QQQ": {"drop": 5.0, "floors": (0.09, 0.15)},
-    "SMH": {"drop": 5.0, "floors": (0.15, 0.25, 0.36)},
+    "SPY": {"drop": 3.0, "bands": (0.12, 0.20, 0.30), "vol": "VIX", "train_from": "2009-01-01", "first_test": 2014},
+    "QQQ": {"drop": 5.0, "bands": (0.09, 0.15, 0.22), "vol": "VXN", "train_from": "2001-03-01", "first_test": 2006},
+    "SMH": {"drop": 5.0, "bands": (0.15, 0.25, 0.36), "vol": "VXN", "train_from": "2001-03-01", "first_test": 2006},
 }
+FLOOR_LEVELS = (0.8, 0.9)
+VOL_WINDOWS = (1, 5, 22, 66)
+VOL_RIDGE = 5.0
+MIN_DAILY_VARIANCE = 1e-7
 
 
 def bands_for(symbol):
-    return list(zip(("low", "normal", "elevated", "high"), (0.0, *ASSETS[symbol]["floors"])))
+    return list(zip(("low", "normal", "elevated", "high"), (0.0, *ASSETS[symbol]["bands"])))
 
 
 def _next_day(day):
@@ -63,15 +72,18 @@ def _asof(rows, published=lambda day: day):
 
 
 def features(bars, vix, macro):
-    """bars: {iso date: (high, low, close)}; vix: {iso date: close}; macro: FRED id -> [(date, value)].
+    """bars: {iso date: (open, high, low, close)}; vix: {iso date: close of the ETF's volatility index};
+    macro: FRED id -> [(date, value)].
 
-    Returns [(iso date, close, inputs or None)], oldest first. Every input uses only what was public
-    at that day's close.
+    Returns [(iso date, close, inputs or None, daily variance)], oldest first. Every input uses only
+    what was public at that day's close.
     """
     days = sorted(bars)
-    close = [bars[d][2] for d in days]
+    close = [bars[d][-1] for d in days]
+    variance = []
+    total = [0.0]
     vix_at = _asof(list(vix.items()))
-    two, fed = _asof(macro["DGS2"], _next_day), _asof(macro["DFEDTARU"], _next_day)
+    two, fed = _asof(macro["DGS2"], _next_day), _asof(macro["EFFR"], _next_day)
     brent, wti = _asof(macro["DCOILBRENTEU"], _next_wednesday), _asof(macro["DCOILWTICO"], _next_wednesday)
     dearest = []
     true_range = []
@@ -79,8 +91,14 @@ def features(bars, vix, macro):
     gain = loss = 0.0
     for i, text in enumerate(days):
         day = date.fromisoformat(text)
-        high, low, c = bars[text]
+        opened, high, low, c = bars[text]
         prev = close[i - 1] if i else c
+        opened = opened or prev
+        high, low = max(high, opened, c), min(low, opened, c)
+        # Overnight move plus the Garman-Klass estimate of the day's own range.
+        ranged = 0.5 * math.log(high / low) ** 2 - (2 * math.log(2) - 1) * math.log(c / opened) ** 2
+        variance.append(max(math.log(opened / prev) ** 2 + max(ranged, 0.0), MIN_DAILY_VARIANCE))
+        total.append(total[-1] + variance[-1])
         true_range.append(max(high - low, abs(high - prev), abs(low - prev)))
         # Wilder RSI(14)
         up, down = max(c - prev, 0.0), max(prev - c, 0.0)
@@ -92,7 +110,7 @@ def features(bars, vix, macro):
         dearest.append(max(oils) if oils else None)
         raw = None
         v, t, f = vix_at(day, 4), two(day), fed(day)
-        if i >= 60 and None not in (v, t, f, dearest[i], dearest[i - 20]):
+        if i >= 66 and None not in (v, t, f, dearest[i], dearest[i - 20]):
             raw = {
                 "vix": v,
                 "atr": statistics.fmean(true_range[-14:]) / c * 100,
@@ -100,8 +118,9 @@ def features(bars, vix, macro):
                 "ma50": (c / statistics.fmean(close[i - 49:i + 1]) - 1) * 100,
                 "policy_gap": t - f,
                 "oil": (dearest[i] / dearest[i - 20] - 1) * 100,
+                "vol": [math.log((total[-1] - total[-1 - n]) / n) / 2 for n in VOL_WINDOWS] + [math.log(v)],
             }
-        out.append((text, c, raw))
+        out.append((text, c, raw, variance[-1]))
     return out
 
 
@@ -111,7 +130,7 @@ def _vector(raw):
 
 def labels(rows, drop):
     """True/False once the next 10 closes are known, else None."""
-    closes = [c for _, c, _ in rows]
+    closes = [row[1] for row in rows]
     return [None if i + HORIZON >= len(closes)
             else (1 - min(closes[i + 1:i + HORIZON + 1]) / closes[i]) * 100 >= drop
             for i in range(len(closes))]
@@ -137,7 +156,7 @@ def _solve(a, b):
     return x
 
 
-def fit(vectors, targets):
+def fit(vectors, targets, start=None):
     """Ridge logistic regression by Newton's method; the intercept is not penalised."""
     columns = list(zip(*vectors))
     mean = [statistics.fmean(c) for c in columns]
@@ -145,7 +164,7 @@ def fit(vectors, targets):
     model = {"mean": mean, "sd": sd}
     data = [[1.0] + _scaled(model, v) for v in vectors]
     n = len(mean) + 1
-    beta = [0.0] * n
+    beta = start[:] if start else [0.0] * n
     for _ in range(50):
         grad = [0.0] + [RIDGE * b for b in beta[1:]]
         hess = [[RIDGE if i == j and i else 0.0 for j in range(n)] for i in range(n)]
@@ -204,25 +223,71 @@ def _auc(scores, events):
     return (total - positives * (positives + 1) / 2) / (positives * negatives)
 
 
+def expected_vol(model, raw):
+    """Expected volatility of the next 10 trading days, as a log-price move."""
+    x = [1.0] + raw["vol"]
+    return math.exp(sum(b * v for b, v in zip(model["vol_coef"], x))) * math.sqrt(HORIZON)
+
+
+def _lowest(rows, i):
+    """Log distance from today's close to the lowest close of the next 10 trading days."""
+    return math.log(min(row[1] for row in rows[i + 1:i + HORIZON + 1]) / rows[i][1])
+
+
+def fit_floors(rows, train):
+    n = len(VOL_WINDOWS) + 2
+    a = [[VOL_RIDGE if i == j and i else 0.0 for j in range(n)] for i in range(n)]
+    b = [0.0] * n
+    for i in train:
+        x = [1.0] + rows[i][2]["vol"]
+        y = math.log(statistics.fmean(row[3] for row in rows[i + 1:i + HORIZON + 1])) / 2
+        for r in range(n):
+            b[r] += x[r] * y
+            for c in range(n):
+                a[r][c] += x[r] * x[c]
+    model = {"vol_coef": _solve(a, b)}
+    ratios = sorted(_lowest(rows, i) / expected_vol(model, rows[i][2]) for i in train)
+    model["floor_ratio"] = [_quantile(ratios, 1 - level) for level in FLOOR_LEVELS]
+    return model
+
+
+def _quantile(ordered, q):
+    position = q * (len(ordered) - 1)
+    low = int(position)
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
+
+
+def floors_of(model, raw):
+    vol = expected_vol(model, raw)
+    return [ratio * vol for ratio in model["floor_ratio"]]
+
+
 def walk_forward(symbol, rows):
     """Refit every January on earlier data only. Returns (current model, {date: probability}, validation)."""
-    y = labels(rows, ASSETS[symbol]["drop"])
-    years = [int(d[:4]) for d, _, _ in rows]
-    probabilities, model = {}, None
-    for year in range(FIRST_TEST_YEAR, years[-1] + 1):
+    asset = ASSETS[symbol]
+    y = labels(rows, asset["drop"])
+    years = [int(row[0][:4]) for row in rows]
+    probabilities, model, held = {}, None, {}
+    for year in range(asset["first_test"], years[-1] + 1):
         test = [i for i, value in enumerate(years) if value == year and rows[i][2]]
         if not test:
             continue
         # Drop the last 10 days before the year: their outcome was not known yet.
         train = [i for i in range(years.index(year) - HORIZON)
-                 if rows[i][2] and y[i] is not None and rows[i][0] >= TRAIN_FROM.isoformat()]
+                 if rows[i][2] and y[i] is not None and rows[i][0] >= asset["train_from"]]
         if len(train) < 1000:
-            raise RuntimeError("Not enough history to fit the short-term model")
-        model = fit([_vector(rows[i][2]) for i in train], [int(y[i]) for i in train])
+            raise RuntimeError(f"Not enough history to fit the short-term model for {symbol}")
+        previous = [model["intercept"], *model["coef"]] if model else None
+        model = fit([_vector(rows[i][2]) for i in train], [int(y[i]) for i in train], previous)
+        model.update(fit_floors(rows, train))
         model["trained_through"] = rows[train[-1]][0]
         for i in test:
             probabilities[rows[i][0]] = predict(model, rows[i][2])[0]
-    known = [(probabilities[d], int(y[i])) for i, (d, _, _) in enumerate(rows) if d in probabilities and y[i] is not None]
+            if y[i] is not None:
+                low = _lowest(rows, i)
+                held.setdefault(year, []).append([low >= floor for floor in floors_of(model, rows[i][2])])
+    known = [(probabilities[d], int(y[i])) for i, (d, *_) in enumerate(rows) if d in probabilities and y[i] is not None]
     base = statistics.fmean(e for _, e in known)
     bands = []
     levels = bands_for(symbol)
@@ -231,16 +296,23 @@ def walk_forward(symbol, rows):
         hits = [e for p, e in known if floor <= p < ceiling]
         bands.append({"id": name, "from": floor, "to": min(ceiling, 1.0), "days": len(hits),
                       "rate": round(statistics.fmean(hits), 4) if hits else None})
+    floors = []
+    for k, level in enumerate(FLOOR_LEVELS):
+        by_year = {year: statistics.fmean(day[k] for day in days) for year, days in held.items() if len(days) >= 100}
+        worst = min(by_year, key=by_year.get)
+        floors.append({"level": level, "held": round(statistics.fmean(day[k] for days in held.values() for day in days), 4),
+                       "worst_year": worst, "worst_held": round(by_year[worst], 4)})
     validation = {
         "from": min(probabilities), "days": len(known), "base_rate": round(base, 4),
         "auc": round(_auc([p for p, _ in known], [e for _, e in known]), 3), "bands": bands,
+        "floors": floors,
     }
     return model, probabilities, validation
 
 
 def snapshot(symbol, model, validation, rows):
     """The latest complete session's forecast, ready for latest.json."""
-    day, close, raw = rows[-1]
+    day, close, raw, _ = rows[-1]
     if raw is None:
         raise RuntimeError(f"Missing {symbol} inputs for {day}")
     p, effects, groups = predict(model, raw)
@@ -252,12 +324,15 @@ def snapshot(symbol, model, validation, rows):
     technical = sum(w for w, (_, g) in zip(weight, FACTORS) if g == "technical") / sum(weight)
     band = band_of(symbol, p)
     return {
-        "symbol": symbol, "asof": day, "close": round(close, 2), "horizon_days": HORIZON,
+        "symbol": symbol, "vol_index": ASSETS[symbol]["vol"], "asof": day, "close": round(close, 2), "horizon_days": HORIZON,
         "drop_pct": ASSETS[symbol]["drop"],
         "probability": round(p, 4), "base_rate": validation["base_rate"], "band": band,
         "band_rate": next(b["rate"] for b in validation["bands"] if b["id"] == band),
         "auc": validation["auc"], "validated_from": validation["from"], "bands": validation["bands"],
+        "floors": [{**checked, "price": round(close * math.exp(floor), 2), "pct": round((math.exp(floor) - 1) * 100, 1)}
+                   for checked, floor in zip(validation["floors"], floors_of(model, raw))],
         "technical_weight": round(technical, 3),
         "technical_effect": round(groups["technical"], 2), "trend_effect": round(groups["trend"], 2),
-        "factors": [{"id": fid, "group": g, "display": shown[fid], "effect": round(effects[fid], 2)} for fid, g in FACTORS],
+        "factors": [{"id": fid, "group": g, "display": shown[fid], "effect": round(effects[fid], 2),
+                     "weight": round(w / sum(weight), 3)} for (fid, g), w in zip(FACTORS, weight)],
     }

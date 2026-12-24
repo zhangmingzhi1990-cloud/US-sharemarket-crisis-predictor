@@ -17,7 +17,7 @@ def lin(x,a,b,lo=0,hi=10): return lo+(hi-lo)*(x-a)/(b-a)
 FRED_API='https://api.stlouisfed.org/fred/series/observations'
 SITE_UA='us-sharemarket-crisis-predictor/1.0 (+https://github.com/zhangmingzhi1990-cloud/US-sharemarket-crisis-predictor)'
 TREASURY_CSV='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve&field_tdr_date_value={y}&page&_format=csv'
-CBOE_VIX='https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv'
+CBOE_INDEX='https://cdn.cboe.com/api/global/us_indices/daily_prices/{name}_History.csv'
 NYFED_EFFR='https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json?startDate={a}&endDate={b}&type=rate'
 EIA_DAILY='https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s={sid}&f=D'
 BLS_API='https://api.bls.gov/publicAPI/v1/timeseries/data/'
@@ -32,7 +32,7 @@ def req_json(url,headers=None,timeout=20):
     r=urllib.request.Request(url,headers=headers or {'User-Agent':'Mozilla/5.0 correction-index'})
     with urllib.request.urlopen(r,timeout=timeout) as x:return json.loads(x.read().decode())
 def nasdaq_ohlc(symbol,start,end):
-    """{iso date: (high, low, close)} of completed sessions."""
+    """{iso date: (open, high, low, close)} of completed sessions."""
     query=urllib.parse.urlencode({'assetclass':'stocks' if symbol=='HOOD' else 'etf','limit':5000,'fromdate':start.isoformat(),'todate':end.isoformat()})
     url=NASDAQ.format(symbol=urllib.parse.quote(symbol),query=query)
     try:
@@ -44,45 +44,49 @@ def nasdaq_ohlc(symbol,start,end):
     j=json.loads(payload); out={}
     if (j.get('status') or {}).get('rCode')!=200:raise RuntimeError(f'Nasdaq history unavailable for {symbol}')
     for row in ((j.get('data') or {}).get('tradesTable') or {}).get('rows') or []:
-        try:out[us_date(row['date'])]=tuple(float(row[k].replace('$','').replace(',','')) for k in ('high','low','close'))
+        try:out[us_date(row['date'])]=tuple(float(row[k].replace('$','').replace(',','')) for k in ('open','high','low','close'))
         except (KeyError,ValueError,AttributeError):pass
     return out
 def yahoo_ohlc(symbol,start):
-    """{iso date: (high, low, close)}, including today's unfinished session. Yahoo sometimes returns an
+    """{iso date: (open, high, low, close)}, including today's unfinished session. Yahoo sometimes returns an
     empty bar for a day that did trade, which would silently stretch every 1-day or 5-day change, so
-    those days are filled from Nasdaq (CBOE for ^VIX)."""
+    those days are filled from Nasdaq (CBOE for ^VIX and ^VXN). A missing open is None."""
     a=int(datetime(start.year,start.month,start.day,tzinfo=NEW_YORK).timestamp()); b=int(time.time())+86400
     j=req_json(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?period1={a}&period2={b}&interval=1d&includePrePost=false',timeout=40)
     r=j['chart']['result'][0]; q=r['indicators']['quote'][0]; out={}; empty=set()
-    for t,h,l,c in zip(r['timestamp'],q['high'],q['low'],q['close']):
+    for t,o,h,l,c in zip(r['timestamp'],q['open'],q['high'],q['low'],q['close']):
         day=datetime.fromtimestamp(t,NEW_YORK).date().isoformat()
         if None in (h,l,c):empty.add(day)
-        else:out[day]=(float(h),float(l),float(c))
+        else:out[day]=(float(o) if o else None,float(h),float(l),float(c))
     empty={d for d in empty if d not in out and out and d<max(out)}
     if empty:
         try:
-            filled={d:(v,v,v) for d,v in cboe_vix()} if symbol=='^VIX' else nasdaq_ohlc(symbol,date.fromisoformat(min(empty))-timedelta(days=7),datetime.now(NEW_YORK).date())
+            filled={d:(v,v,v,v) for d,v in cboe_index(symbol[1:])} if symbol[0]=='^' else nasdaq_ohlc(symbol,date.fromisoformat(min(empty))-timedelta(days=7),datetime.now(NEW_YORK).date())
             out.update({d:filled[d] for d in empty if d in filled})
         except Exception as e:print('Could not fill empty Yahoo days for',symbol,e)
         still=sorted(d for d in empty if d not in out)
         print(f'Yahoo had empty days for {symbol}: {sorted(empty)}; still missing: {still}')
     return dict(sorted(out.items()))
 def yahoo_bars(symbol):
-    return [{'t':d,'c':bar[2]} for d,bar in yahoo_ohlc(symbol,datetime.now(NEW_YORK).date()-timedelta(days=35)).items()]
+    return [{'t':d,'c':bar[-1]} for d,bar in yahoo_ohlc(symbol,datetime.now(NEW_YORK).date()-timedelta(days=35)).items()]
 def closed_sessions(rows):
     now=datetime.now(NEW_YORK); today=now.date().isoformat(); done=(now.hour,now.minute)>=(16,15)
     return {d:v for d,v in rows.items() if d<today or (d==today and done)}
-def vix_closes(start):
-    vix={d:bar[2] for d,bar in yahoo_ohlc('^VIX',start).items()}; vix.update(dict(cboe_vix())); return closed_sessions(vix)
-def short_term_rows(symbol,start,vix,macro):
-    return short_term.features(closed_sessions(yahoo_ohlc(symbol,start)),vix,macro)
+def volatility_closes(start):
+    """{'VIX': {iso date: close}, 'VXN': ...}: Yahoo for the full history, CBOE where it has the day."""
+    out={}
+    for name in sorted({a['vol'] for a in short_term.ASSETS.values()}):
+        rows={d:bar[-1] for d,bar in yahoo_ohlc('^'+name,start).items()}; rows.update(dict(cboe_index(name))); out[name]=closed_sessions(rows)
+    return out
+def short_term_rows(symbol,start,volatility,macro):
+    return short_term.features(closed_sessions(yahoo_ohlc(symbol,start)),volatility[short_term.ASSETS[symbol]['vol']],macro)
 def short_term_forecasts(macro,previous):
     # Each ETF stands alone: if one fails, its previous forecast stays and shows its own date.
     out=dict(previous or {}); start=datetime.now(NEW_YORK).date()-timedelta(days=550)
-    try:saved=loadj(SHORT_MODEL,{})['assets']; vix=vix_closes(start)
+    try:saved=loadj(SHORT_MODEL,{})['assets']; volatility=volatility_closes(start)
     except Exception as e:print('Short-term forecasts failed, keeping the previous ones:',repr(e)); return out
     for symbol in short_term.ASSETS:
-        try:out[symbol]=short_term.snapshot(symbol,saved[symbol]['model'],saved[symbol]['validation'],short_term_rows(symbol,start,vix,macro))
+        try:out[symbol]=short_term.snapshot(symbol,saved[symbol]['model'],saved[symbol]['validation'],short_term_rows(symbol,start,volatility,macro))
         except Exception as e:print(f'Short-term forecast for {symbol} failed, keeping the previous one:',repr(e))
     return out
 def alpaca_bars(symbols):
@@ -150,11 +154,13 @@ def treasury_yields(start):
             for col,out in (('10 Yr',ten),('2 Yr',two)):
                 if row.get(col):out.append((us_date(row['Date']),float(row[col])))
     return ten,two
-def cboe_vix():
-    return [(us_date(r['DATE']),float(r['CLOSE'])) for r in csv.DictReader(io.StringIO(get_text(CBOE_VIX))) if r.get('CLOSE')]
-def nyfed_target_upper(start):
+def cboe_index(name):
+    return [(us_date(r['DATE']),float(r['CLOSE'])) for r in csv.DictReader(io.StringIO(get_text(CBOE_INDEX.format(name=name)))) if r.get('CLOSE')]
+def nyfed_rates(start):
+    """Upper bound of the federal funds target range (from Dec 2008) and the effective rate (from Jul 2000)."""
     j=json.loads(get_text(NYFED_EFFR.format(a=start,b=datetime.now(timezone.utc).date().isoformat())))
-    return [(r['effectiveDate'],float(r['targetRateTo'])) for r in j['refRates'] if r.get('targetRateTo') not in (None,'')]
+    pick=lambda field:[(r['effectiveDate'],float(r[field])) for r in j['refRates'] if r.get(field) not in (None,'')]
+    return pick('targetRateTo'),pick('percentRate')
 def eia_spot(sid):
     # One table row per week: a "2026 Dec-21 to Dec-25" label followed by Mon-Fri cells.
     out=[]; html=get_text(EIA_DAILY.format(sid=sid))
@@ -186,15 +192,15 @@ def bls_core_cpi():
         print(f'BLS unavailable ({e}); using the saved core CPI series up to {cached[-1][0]}'); return cached
 def official_series(start):
     # The agencies FRED itself republishes, read directly; no API key needed.
-    ten,two=treasury_yields(start)
-    series={'DGS10':ten,'DGS2':two,'VIXCLS':cboe_vix(),'DCOILBRENTEU':eia_spot('RBRTE'),'DCOILWTICO':eia_spot('RWTC'),'DFEDTARU':nyfed_target_upper(start),'CPILFESL':bls_core_cpi()}
+    ten,two=treasury_yields(start); target,effective=nyfed_rates(start)
+    series={'DGS10':ten,'DGS2':two,'VIXCLS':cboe_index('VIX'),'DCOILBRENTEU':eia_spot('RBRTE'),'DCOILWTICO':eia_spot('RWTC'),'DFEDTARU':target,'EFFR':effective,'CPILFESL':bls_core_cpi()}
     return {sid:[row for row in rows if row[0]>=start] for sid,rows in series.items()}
 def fetch_macro(start=None):
     """Return ({FRED series id: [(date, value), ...]}, source label)."""
     if start is None:start=(datetime.now(timezone.utc).date()-timedelta(days=800)).isoformat()
     key=os.getenv('FRED_API_KEY','').strip()
     if key:
-        try:return validate_fred({sid:fred_api_series(sid,key,start) for sid in FRED_IDS.values()}),'FRED'
+        try:return validate_fred({sid:fred_api_series(sid,key,start) for sid in [*FRED_IDS.values(),'EFFR']}),'FRED'
         except Exception as e:print('FRED API failed, using the original sources instead:',e)
     return validate_fred(official_series(start)),'美国财政部 / 纽约联储 / EIA / BLS / CBOE'
 def last(rows):return rows[-1]['c'] if rows else None
