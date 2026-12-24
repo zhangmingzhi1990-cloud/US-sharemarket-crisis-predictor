@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updated_at": "2026-12-24T23:05:25.311671+00:00",
-  "updated_at_display": "2026-12-25 10:05 Sydney",
+  "updated_at": "2026-12-24T23:06:34.749692+00:00",
+  "updated_at_display": "2026-12-25 10:06 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
   "score": 5.32,
@@ -65,7 +65,7 @@
           "held": 0.8918,
           "worst_year": 2022,
           "worst_held": 0.7689,
-          "price": 715.09,
+          "price": 715.1,
           "pct": -3.4
         }
       ],
