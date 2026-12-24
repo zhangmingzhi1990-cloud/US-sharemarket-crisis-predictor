@@ -4632,5 +4632,12 @@
     "macro_score": 8.33,
     "spec_score": 2.83,
     "short_probability": 0.1972
+  },
+  {
+    "updated_at": "2026-12-24T03:14:52.357910+00:00",
+    "score": 5.11,
+    "macro_score": 8.33,
+    "spec_score": 3.06,
+    "short_probability": 0.1972
   }
 ]
