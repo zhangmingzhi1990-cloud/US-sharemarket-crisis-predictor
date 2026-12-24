@@ -1,114 +1,278 @@
 {
   "version": 2,
-  "updated_at": "2026-12-24T03:14:52.357910+00:00",
-  "updated_at_display": "2026-12-24 14:14 Sydney",
+  "updated_at": "2026-12-24T07:32:36.265838+00:00",
+  "updated_at_display": "2026-12-24 18:32 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 5.11,
+  "score": 5.05,
   "macro_score": 8.33,
-  "spec_score": 3.06,
-  "short_term": {
-    "asof": "2026-12-23",
-    "spy_close": 734.44,
-    "horizon_days": 10,
-    "drop_pct": 3.0,
-    "probability": 0.1972,
-    "base_rate": 0.1884,
-    "band": "normal",
-    "band_rate": 0.1757,
-    "auc": 0.672,
-    "validated_from": "2014-01-02",
-    "bands": [
-      {
-        "id": "low",
-        "from": 0.0,
-        "to": 0.12,
-        "days": 1403,
-        "rate": 0.1033
-      },
-      {
-        "id": "normal",
-        "from": 0.12,
-        "to": 0.2,
-        "days": 1053,
-        "rate": 0.1757
-      },
-      {
-        "id": "elevated",
-        "from": 0.2,
-        "to": 0.3,
-        "days": 428,
-        "rate": 0.2921
-      },
-      {
-        "id": "high",
-        "from": 0.3,
-        "to": 1.0,
-        "days": 370,
-        "rate": 0.427
-      }
-    ],
-    "technical_weight": 0.677,
-    "technical_effect": -2.13,
-    "trend_effect": 4.19,
-    "factors": [
-      {
-        "id": "vix",
-        "group": "technical",
-        "display": "15.68",
-        "effect": -2.54
-      },
-      {
-        "id": "atr",
-        "group": "technical",
-        "display": "1.66%",
-        "effect": 1.82
-      },
-      {
-        "id": "rsi",
-        "group": "technical",
-        "display": "54",
-        "effect": 0.43
-      },
-      {
-        "id": "ma50",
-        "group": "technical",
-        "display": "-0.6%",
-        "effect": -2.02
-      },
-      {
-        "id": "policy_gap",
-        "group": "trend",
-        "display": "+0.60pp",
-        "effect": 4.05
-      },
-      {
-        "id": "oil",
-        "group": "trend",
-        "display": "+0.1%",
-        "effect": 0.16
-      }
-    ]
+  "spec_score": 2.96,
+  "forecasts": {
+    "SPY": {
+      "symbol": "SPY",
+      "asof": "2026-12-23",
+      "close": 734.44,
+      "horizon_days": 10,
+      "drop_pct": 3.0,
+      "probability": 0.1972,
+      "base_rate": 0.1884,
+      "band": "normal",
+      "band_rate": 0.1757,
+      "auc": 0.672,
+      "validated_from": "2014-01-02",
+      "bands": [
+        {
+          "id": "low",
+          "from": 0.0,
+          "to": 0.12,
+          "days": 1403,
+          "rate": 0.1033
+        },
+        {
+          "id": "normal",
+          "from": 0.12,
+          "to": 0.2,
+          "days": 1053,
+          "rate": 0.1757
+        },
+        {
+          "id": "elevated",
+          "from": 0.2,
+          "to": 0.3,
+          "days": 428,
+          "rate": 0.2921
+        },
+        {
+          "id": "high",
+          "from": 0.3,
+          "to": 1.0,
+          "days": 370,
+          "rate": 0.427
+        }
+      ],
+      "technical_weight": 0.677,
+      "technical_effect": -2.13,
+      "trend_effect": 4.19,
+      "factors": [
+        {
+          "id": "vix",
+          "group": "technical",
+          "display": "15.68",
+          "effect": -2.54
+        },
+        {
+          "id": "atr",
+          "group": "technical",
+          "display": "1.66%",
+          "effect": 1.82
+        },
+        {
+          "id": "rsi",
+          "group": "technical",
+          "display": "54",
+          "effect": 0.43
+        },
+        {
+          "id": "ma50",
+          "group": "technical",
+          "display": "-0.6%",
+          "effect": -2.02
+        },
+        {
+          "id": "policy_gap",
+          "group": "trend",
+          "display": "+0.60pp",
+          "effect": 4.05
+        },
+        {
+          "id": "oil",
+          "group": "trend",
+          "display": "+0.1%",
+          "effect": 0.16
+        }
+      ]
+    },
+    "QQQ": {
+      "symbol": "QQQ",
+      "asof": "2026-12-23",
+      "close": 677.26,
+      "horizon_days": 10,
+      "drop_pct": 5.0,
+      "probability": 0.2099,
+      "base_rate": 0.1349,
+      "band": "elevated",
+      "band_rate": 0.2993,
+      "auc": 0.719,
+      "validated_from": "2014-01-02",
+      "bands": [
+        {
+          "id": "low",
+          "from": 0.0,
+          "to": 0.09,
+          "days": 2163,
+          "rate": 0.0735
+        },
+        {
+          "id": "normal",
+          "from": 0.09,
+          "to": 0.15,
+          "days": 503,
+          "rate": 0.2068
+        },
+        {
+          "id": "elevated",
+          "from": 0.15,
+          "to": 1.0,
+          "days": 588,
+          "rate": 0.2993
+        }
+      ],
+      "technical_weight": 0.755,
+      "technical_effect": 8.04,
+      "trend_effect": 4.65,
+      "factors": [
+        {
+          "id": "vix",
+          "group": "technical",
+          "display": "15.68",
+          "effect": 0.26
+        },
+        {
+          "id": "atr",
+          "group": "technical",
+          "display": "2.32%",
+          "effect": 8.56
+        },
+        {
+          "id": "rsi",
+          "group": "technical",
+          "display": "56",
+          "effect": 0.42
+        },
+        {
+          "id": "ma50",
+          "group": "technical",
+          "display": "+0.5%",
+          "effect": -1.5
+        },
+        {
+          "id": "policy_gap",
+          "group": "trend",
+          "display": "+0.60pp",
+          "effect": 4.58
+        },
+        {
+          "id": "oil",
+          "group": "trend",
+          "display": "+0.1%",
+          "effect": 0.09
+        }
+      ]
+    },
+    "SMH": {
+      "symbol": "SMH",
+      "asof": "2026-12-23",
+      "close": 451.68,
+      "horizon_days": 10,
+      "drop_pct": 5.0,
+      "probability": 0.4359,
+      "base_rate": 0.2256,
+      "band": "high",
+      "band_rate": 0.5476,
+      "auc": 0.669,
+      "validated_from": "2014-01-02",
+      "bands": [
+        {
+          "id": "low",
+          "from": 0.0,
+          "to": 0.15,
+          "days": 1857,
+          "rate": 0.1492
+        },
+        {
+          "id": "normal",
+          "from": 0.15,
+          "to": 0.25,
+          "days": 854,
+          "rate": 0.2763
+        },
+        {
+          "id": "elevated",
+          "from": 0.25,
+          "to": 0.36,
+          "days": 375,
+          "rate": 0.344
+        },
+        {
+          "id": "high",
+          "from": 0.36,
+          "to": 1.0,
+          "days": 168,
+          "rate": 0.5476
+        }
+      ],
+      "technical_weight": 0.803,
+      "technical_effect": 21.86,
+      "trend_effect": 5.39,
+      "factors": [
+        {
+          "id": "vix",
+          "group": "technical",
+          "display": "15.68",
+          "effect": 1.54
+        },
+        {
+          "id": "atr",
+          "group": "technical",
+          "display": "4.75%",
+          "effect": 25.09
+        },
+        {
+          "id": "rsi",
+          "group": "technical",
+          "display": "49",
+          "effect": 4.09
+        },
+        {
+          "id": "ma50",
+          "group": "technical",
+          "display": "-5.8%",
+          "effect": -10.78
+        },
+        {
+          "id": "policy_gap",
+          "group": "trend",
+          "display": "+0.60pp",
+          "effect": 5.25
+        },
+        {
+          "id": "oil",
+          "group": "trend",
+          "display": "+0.1%",
+          "effect": 0.15
+        }
+      ]
+    }
   },
   "signals": [
     {
       "id": "hood",
       "score": 0,
-      "raw_display": "HOOD 5D +17.80%",
+      "raw_display": "HOOD 5D +17.28%",
       "note": "euphoria后的5日回撤",
       "weight": 14
     },
     {
       "id": "hoodqqq",
       "score": 0,
-      "raw_display": "5D相对 +11.80%",
+      "raw_display": "5D相对 +11.28%",
       "note": "HOOD相对QQQ越弱，风险越高",
       "weight": 14
     },
     {
       "id": "arkk",
-      "score": 4.19,
-      "raw_display": "高beta相对 -1.36%",
+      "score": 4.48,
+      "raw_display": "高beta相对 -1.69%",
       "note": "ARKK/SMH/XBI相对QQQ",
       "weight": 10
     },
@@ -163,8 +327,8 @@
     },
     {
       "id": "riskoff",
-      "score": 2.8,
-      "raw_display": "1D basket +0.10%",
+      "score": 0.97,
+      "raw_display": "1D basket +1.02%",
       "note": "QQQ/IWM/ARKK/XBI平均",
       "weight": 5
     }
@@ -177,10 +341,10 @@
       "display": "677.26 (+1.21%)"
     },
     "HOOD": {
-      "display": "75.31 (+0.35%)"
+      "display": "75.76 (+0.60%)"
     },
     "ARKK": {
-      "display": "75.71 (-2.31%)"
+      "display": "76.74 (+1.36%)"
     },
     "SMH": {
       "display": "451.68 (+1.76%)"
