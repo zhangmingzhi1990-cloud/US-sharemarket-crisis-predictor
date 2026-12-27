@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updated_at": "2026-12-27T19:47:15.411718+00:00",
-  "updated_at_display": "2026-12-28 06:47 Sydney",
+  "updated_at": "2026-12-27T23:54:28.449443+00:00",
+  "updated_at_display": "2026-12-28 10:54 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
   "score": 5.32,
