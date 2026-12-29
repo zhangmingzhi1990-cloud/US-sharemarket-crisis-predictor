@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "updated_at": "2026-12-29T09:36:36.318938+00:00",
-  "updated_at_display": "2026-12-29 20:36 Sydney",
+  "updated_at": "2026-12-29T18:01:13.058062+00:00",
+  "updated_at_display": "2026-12-30 05:01 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 5.94,
+  "score": 6.6,
   "macro_score": 8.33,
-  "spec_score": 4.41,
+  "spec_score": 5.5,
   "forecasts": {
     "SPY": {
       "symbol": "SPY",
@@ -40,8 +40,8 @@
           "id": "elevated",
           "from": 0.2,
           "to": 0.3,
-          "days": 433,
-          "rate": 0.2841
+          "days": 434,
+          "rate": 0.2834
         },
         {
           "id": "high",
@@ -75,7 +75,7 @@
         "move_pct": 2.3,
         "last_two_weeks_pct": 3.0,
         "hit_rate": 0.795,
-        "within": 0.7194,
+        "within": 0.7193,
         "from": "2006-01-03",
         "buckets": [
           {
@@ -109,7 +109,7 @@
           {
             "from": 80,
             "to": 100,
-            "days": 977,
+            "days": 978,
             "wilder": 0.9744,
             "move": 3.9
           }
@@ -119,13 +119,13 @@
         "state": "up",
         "vs_average_pct": 0.2,
         "after": {
-          "days": 1308,
-          "up": 0.7255,
+          "days": 1309,
+          "up": 0.725,
           "bad_case": -7.1
         },
         "any": {
-          "days": 5215,
-          "up": 0.712,
+          "days": 5216,
+          "up": 0.7118,
           "bad_case": -7.2
         }
       },
@@ -216,14 +216,14 @@
           "id": "high",
           "from": 0.22,
           "to": 1.0,
-          "days": 622,
-          "rate": 0.3199
+          "days": 623,
+          "rate": 0.3194
         }
       ],
       "floors": [
         {
           "level": 0.8,
-          "held": 0.7959,
+          "held": 0.796,
           "worst_year": 2022,
           "worst_held": 0.5936,
           "price": 654.34,
@@ -231,7 +231,7 @@
         },
         {
           "level": 0.9,
-          "held": 0.8834,
+          "held": 0.8835,
           "worst_year": 2022,
           "worst_held": 0.749,
           "price": 644.99,
@@ -244,7 +244,7 @@
         "move_pct": 3.4,
         "last_two_weeks_pct": 4.5,
         "hit_rate": 0.7988,
-        "within": 0.6705,
+        "within": 0.6703,
         "from": "2006-01-03",
         "buckets": [
           {
@@ -278,7 +278,7 @@
           {
             "from": 80,
             "to": 100,
-            "days": 964,
+            "days": 965,
             "wilder": 0.9699,
             "move": 4.6
           }
@@ -293,8 +293,8 @@
           "bad_case": -3.6
         },
         "any": {
-          "days": 5215,
-          "up": 0.7248,
+          "days": 5216,
+          "up": 0.7247,
           "bad_case": -8.0
         }
       },
@@ -354,7 +354,7 @@
       "horizon_days": 10,
       "drop_pct": 5.0,
       "probability": 0.2871,
-      "base_rate": 0.217,
+      "base_rate": 0.2169,
       "band": "elevated",
       "band_rate": 0.3069,
       "auc": 0.654,
@@ -385,8 +385,8 @@
           "id": "high",
           "from": 0.36,
           "to": 1.0,
-          "days": 651,
-          "rate": 0.3902
+          "days": 652,
+          "rate": 0.3896
         }
       ],
       "floors": [
@@ -447,8 +447,8 @@
           {
             "from": 80,
             "to": 100,
-            "days": 997,
-            "wilder": 0.9448,
+            "days": 998,
+            "wilder": 0.9449,
             "move": 5.4
           }
         ]
@@ -462,9 +462,9 @@
           "bad_case": -4.5
         },
         "any": {
-          "days": 5215,
-          "up": 0.6825,
-          "bad_case": -12.2
+          "days": 5216,
+          "up": 0.6823,
+          "bad_case": -12.3
         }
       },
       "technical_weight": 0.787,
@@ -519,29 +519,29 @@
   "signals": [
     {
       "id": "hood",
-      "score": 3.53,
-      "raw_display": "HOOD 5D +0.94%",
+      "score": 5.92,
+      "raw_display": "HOOD 5D -3.84%",
       "note": "euphoria后的5日回撤",
       "weight": 14
     },
     {
       "id": "hoodqqq",
-      "score": 2.96,
-      "raw_display": "5D相对 +0.83%",
+      "score": 5.81,
+      "raw_display": "5D相对 -3.56%",
       "note": "HOOD相对QQQ越弱，风险越高",
       "weight": 14
     },
     {
       "id": "arkk",
-      "score": 5.1,
-      "raw_display": "高beta相对 -2.40%",
+      "score": 5.24,
+      "raw_display": "高beta相对 -2.56%",
       "note": "ARKK/SMH/XBI相对QQQ",
       "weight": 10
     },
     {
       "id": "breadth",
-      "score": 3.15,
-      "raw_display": "breadth相对 -0.13%",
+      "score": 2.88,
+      "raw_display": "breadth相对 +0.10%",
       "note": "RSP/SPY + IWM/QQQ代理",
       "weight": 10
     },
@@ -589,36 +589,36 @@
     },
     {
       "id": "riskoff",
-      "score": 4.68,
-      "raw_display": "1D basket -0.84%",
+      "score": 3.64,
+      "raw_display": "1D basket -0.32%",
       "note": "QQQ/IWM/ARKK/XBI平均",
       "weight": 5
     }
   ],
   "market": {
     "SPY": {
-      "display": "738.58 (-0.22%)"
+      "display": "735.91 (-0.36%)"
     },
     "QQQ": {
-      "display": "678.67 (-0.32%)"
+      "display": "676.09 (-0.38%)"
     },
     "HOOD": {
-      "display": "73.83 (-3.67%)"
+      "display": "72.17 (-2.25%)"
     },
     "ARKK": {
-      "display": "76.01 (-1.54%)"
+      "display": "75.90 (-0.14%)"
     },
     "SMH": {
-      "display": "451.88 (+0.72%)"
+      "display": "445.99 (-1.30%)"
     },
     "XBI": {
-      "display": "155.30 (-1.17%)"
+      "display": "154.70 (-0.39%)"
     },
     "IWM": {
-      "display": "267.21 (-0.32%)"
+      "display": "266.23 (-0.36%)"
     },
     "RSP": {
-      "display": "217.72 (-0.06%)"
+      "display": "217.02 (-0.32%)"
     },
     "VIX": {
       "display": "15.43 (2026-12-28)",
