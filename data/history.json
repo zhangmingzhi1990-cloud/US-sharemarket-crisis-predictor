@@ -5004,5 +5004,21 @@
       "QQQ": 40,
       "SMH": 53
     }
+  },
+  {
+    "updated_at": "2026-12-29T09:36:36.318938+00:00",
+    "score": 5.94,
+    "macro_score": 8.33,
+    "spec_score": 4.41,
+    "short_probability": {
+      "SPY": 0.1905,
+      "QQQ": 0.1515,
+      "SMH": 0.2871
+    },
+    "volatility_index": {
+      "SPY": 44,
+      "QQQ": 47,
+      "SMH": 57
+    }
   }
 ]
