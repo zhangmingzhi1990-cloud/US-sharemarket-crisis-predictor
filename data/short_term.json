@@ -6,7 +6,7 @@
    "drop_pct": 3.0,
    "validation": {
     "from": "2014-01-02",
-    "days": 3257,
+    "days": 3258,
     "base_rate": 0.1882,
     "auc": 0.674,
     "bands": [
@@ -28,8 +28,8 @@
       "id": "elevated",
       "from": 0.2,
       "to": 0.3,
-      "days": 435,
-      "rate": 0.2828
+      "days": 436,
+      "rate": 0.2821
      },
      {
       "id": "high",
@@ -48,16 +48,16 @@
      },
      {
       "level": 0.9,
-      "held": 0.8918,
+      "held": 0.8919,
       "worst_year": 2022,
       "worst_held": 0.7689
      }
     ],
     "volatility": {
      "from": "2006-01-03",
-     "days": 5270,
+     "days": 5271,
      "hit_rate": 0.7951,
-     "within": 0.7192,
+     "within": 0.719,
      "buckets": [
       {
        "from": 0,
@@ -90,7 +90,7 @@
       {
        "from": 80,
        "to": 100,
-       "days": 979,
+       "days": 980,
        "wilder": 0.9745,
        "move": 3.9
       }
@@ -127,8 +127,8 @@
        "bad_case": -4.4
       },
       "up-normal": {
-       "days": 1310,
-       "up": 0.7244,
+       "days": 1311,
+       "up": 0.7239,
        "bad_case": -7.1
       },
       "up-wild": {
@@ -138,8 +138,8 @@
       }
      },
      "any": {
-      "days": 5217,
-      "up": 0.7117,
+      "days": 5218,
+      "up": 0.7116,
       "bad_case": -7.2
      }
     }
@@ -189,9 +189,9 @@
    "drop_pct": 5.0,
    "validation": {
     "from": "2006-01-03",
-    "days": 5270,
+    "days": 5271,
     "base_rate": 0.1355,
-    "auc": 0.707,
+    "auc": 0.706,
     "bands": [
      {
       "id": "low",
@@ -218,14 +218,14 @@
       "id": "high",
       "from": 0.22,
       "to": 1.0,
-      "days": 624,
-      "rate": 0.3189
+      "days": 625,
+      "rate": 0.3184
      }
     ],
     "floors": [
      {
       "level": 0.8,
-      "held": 0.796,
+      "held": 0.7961,
       "worst_year": 2022,
       "worst_held": 0.5936
      },
@@ -238,9 +238,9 @@
     ],
     "volatility": {
      "from": "2006-01-03",
-     "days": 5270,
+     "days": 5271,
      "hit_rate": 0.7989,
-     "within": 0.6702,
+     "within": 0.6701,
      "buckets": [
       {
        "from": 0,
@@ -273,7 +273,7 @@
       {
        "from": 80,
        "to": 100,
-       "days": 966,
+       "days": 967,
        "wilder": 0.97,
        "move": 4.6
       }
@@ -310,8 +310,8 @@
        "bad_case": -5.7
       },
       "up-normal": {
-       "days": 1269,
-       "up": 0.7313,
+       "days": 1270,
+       "up": 0.7307,
        "bad_case": -8.1
       },
       "up-wild": {
@@ -321,9 +321,9 @@
       }
      },
      "any": {
-      "days": 5217,
-      "up": 0.7246,
-      "bad_case": -8.0
+      "days": 5218,
+      "up": 0.7244,
+      "bad_case": -8.1
      }
     }
    },
@@ -372,8 +372,8 @@
    "drop_pct": 5.0,
    "validation": {
     "from": "2006-01-03",
-    "days": 5270,
-    "base_rate": 0.2169,
+    "days": 5271,
+    "base_rate": 0.2168,
     "auc": 0.654,
     "bands": [
      {
@@ -394,8 +394,8 @@
       "id": "elevated",
       "from": 0.25,
       "to": 0.36,
-      "days": 857,
-      "rate": 0.3069
+      "days": 858,
+      "rate": 0.3065
      },
      {
       "id": "high",
@@ -408,7 +408,7 @@
     "floors": [
      {
       "level": 0.8,
-      "held": 0.8066,
+      "held": 0.8067,
       "worst_year": 2018,
       "worst_held": 0.6454
      },
@@ -421,8 +421,8 @@
     ],
     "volatility": {
      "from": "2006-01-03",
-     "days": 5270,
-     "hit_rate": 0.7806,
+     "days": 5271,
+     "hit_rate": 0.7807,
      "within": 0.6856,
      "buckets": [
       {
@@ -456,8 +456,8 @@
       {
        "from": 80,
        "to": 100,
-       "days": 999,
-       "wilder": 0.9449,
+       "days": 1000,
+       "wilder": 0.945,
        "move": 5.4
       }
      ],
@@ -493,8 +493,8 @@
        "bad_case": -14.5
       },
       "up-calm": {
-       "days": 1632,
-       "up": 0.6814,
+       "days": 1633,
+       "up": 0.681,
        "bad_case": -10.1
       },
       "up-normal": {
@@ -509,8 +509,8 @@
       }
      },
      "any": {
-      "days": 5217,
-      "up": 0.6822,
+      "days": 5218,
+      "up": 0.6821,
       "bad_case": -12.3
      }
     }
