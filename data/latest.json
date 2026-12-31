@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "updated_at": "2026-12-31T02:42:25.679746+00:00",
-  "updated_at_display": "2026-12-31 13:42 Sydney",
+  "updated_at": "2026-12-31T10:55:48.260874+00:00",
+  "updated_at_display": "2026-12-31 21:55 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
-  "score": 7.08,
+  "score": 7.0,
   "macro_score": 8.1,
-  "spec_score": 6.43,
+  "spec_score": 6.3,
   "forecasts": {
     "SPY": {
       "symbol": "SPY",
@@ -18,7 +18,7 @@
       "probability": 0.2208,
       "base_rate": 0.1882,
       "band": "elevated",
-      "band_rate": 0.2828,
+      "band_rate": 0.2821,
       "auc": 0.674,
       "validated_from": "2014-01-02",
       "bands": [
@@ -40,8 +40,8 @@
           "id": "elevated",
           "from": 0.2,
           "to": 0.3,
-          "days": 435,
-          "rate": 0.2828
+          "days": 436,
+          "rate": 0.2821
         },
         {
           "id": "high",
@@ -62,7 +62,7 @@
         },
         {
           "level": 0.9,
-          "held": 0.8918,
+          "held": 0.8919,
           "worst_year": 2022,
           "worst_held": 0.7689,
           "price": 702.25,
@@ -75,7 +75,7 @@
         "move_pct": 2.4,
         "last_two_weeks_pct": 2.7,
         "hit_rate": 0.7951,
-        "within": 0.7192,
+        "within": 0.719,
         "from": "2006-01-03",
         "buckets": [
           {
@@ -109,7 +109,7 @@
           {
             "from": 80,
             "to": 100,
-            "days": 979,
+            "days": 980,
             "wilder": 0.9745,
             "move": 3.9
           }
@@ -124,8 +124,8 @@
           "bad_case": -3.1
         },
         "any": {
-          "days": 5217,
-          "up": 0.7117,
+          "days": 5218,
+          "up": 0.7116,
           "bad_case": -7.2
         }
       },
@@ -188,7 +188,7 @@
       "base_rate": 0.1355,
       "band": "elevated",
       "band_rate": 0.2324,
-      "auc": 0.707,
+      "auc": 0.706,
       "validated_from": "2006-01-03",
       "bands": [
         {
@@ -216,14 +216,14 @@
           "id": "high",
           "from": 0.22,
           "to": 1.0,
-          "days": 624,
-          "rate": 0.3189
+          "days": 625,
+          "rate": 0.3184
         }
       ],
       "floors": [
         {
           "level": 0.8,
-          "held": 0.796,
+          "held": 0.7961,
           "worst_year": 2022,
           "worst_held": 0.5936,
           "price": 644.57,
@@ -244,7 +244,7 @@
         "move_pct": 3.5,
         "last_two_weeks_pct": 4.1,
         "hit_rate": 0.7989,
-        "within": 0.6702,
+        "within": 0.6701,
         "from": "2006-01-03",
         "buckets": [
           {
@@ -278,7 +278,7 @@
           {
             "from": 80,
             "to": 100,
-            "days": 966,
+            "days": 967,
             "wilder": 0.97,
             "move": 4.6
           }
@@ -293,9 +293,9 @@
           "bad_case": -3.6
         },
         "any": {
-          "days": 5217,
-          "up": 0.7246,
-          "bad_case": -8.0
+          "days": 5218,
+          "up": 0.7244,
+          "bad_case": -8.1
         }
       },
       "technical_weight": 0.782,
@@ -354,9 +354,9 @@
       "horizon_days": 10,
       "drop_pct": 5.0,
       "probability": 0.3113,
-      "base_rate": 0.2169,
+      "base_rate": 0.2168,
       "band": "elevated",
-      "band_rate": 0.3069,
+      "band_rate": 0.3065,
       "auc": 0.654,
       "validated_from": "2006-01-03",
       "bands": [
@@ -378,8 +378,8 @@
           "id": "elevated",
           "from": 0.25,
           "to": 0.36,
-          "days": 857,
-          "rate": 0.3069
+          "days": 858,
+          "rate": 0.3065
         },
         {
           "id": "high",
@@ -392,7 +392,7 @@
       "floors": [
         {
           "level": 0.8,
-          "held": 0.8066,
+          "held": 0.8067,
           "worst_year": 2018,
           "worst_held": 0.6454,
           "price": 407.28,
@@ -412,7 +412,7 @@
         "level": "normal",
         "move_pct": 6.6,
         "last_two_weeks_pct": 10.1,
-        "hit_rate": 0.7806,
+        "hit_rate": 0.7807,
         "within": 0.6856,
         "from": "2006-01-03",
         "buckets": [
@@ -447,8 +447,8 @@
           {
             "from": 80,
             "to": 100,
-            "days": 999,
-            "wilder": 0.9449,
+            "days": 1000,
+            "wilder": 0.945,
             "move": 5.4
           }
         ]
@@ -462,8 +462,8 @@
           "bad_case": -4.5
         },
         "any": {
-          "days": 5217,
-          "up": 0.6822,
+          "days": 5218,
+          "up": 0.6821,
           "bad_case": -12.3
         }
       },
@@ -547,8 +547,8 @@
     },
     {
       "id": "vix",
-      "score": 9,
-      "raw_display": "15.55",
+      "score": 8,
+      "raw_display": "16.82",
       "note": "低VIX与高宏观风险并存=complacency",
       "weight": 8
     },
@@ -621,8 +621,8 @@
       "display": "215.38 (-0.92%)"
     },
     "VIX": {
-      "display": "15.55 (2026-12-29)",
-      "asof": "2026-12-29"
+      "display": "16.82 (2026-12-30)",
+      "asof": "2026-12-30"
     },
     "DGS10": {
       "display": "5.060% (2026-12-30)",
