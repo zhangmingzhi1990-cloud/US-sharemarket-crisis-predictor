@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updated_at": "2026-12-30T21:24:10.471222+00:00",
-  "updated_at_display": "2026-12-31 08:24 Sydney",
+  "updated_at": "2026-12-31T02:42:25.679746+00:00",
+  "updated_at_display": "2026-12-31 13:42 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
   "score": 7.08,
@@ -12,10 +12,10 @@
       "symbol": "SPY",
       "vol_index": "VIX",
       "asof": "2026-12-30",
-      "close": 729.74,
+      "close": 729.61,
       "horizon_days": 10,
       "drop_pct": 3.0,
-      "probability": 0.2207,
+      "probability": 0.2208,
       "base_rate": 0.1882,
       "band": "elevated",
       "band_rate": 0.2828,
@@ -57,7 +57,7 @@
           "held": 0.8114,
           "worst_year": 2008,
           "worst_held": 0.664,
-          "price": 710.92,
+          "price": 710.81,
           "pct": -2.6
         },
         {
@@ -65,8 +65,8 @@
           "held": 0.8918,
           "worst_year": 2022,
           "worst_held": 0.7689,
-          "price": 702.35,
-          "pct": -3.8
+          "price": 702.25,
+          "pct": -3.7
         }
       ],
       "volatility": {
@@ -130,8 +130,8 @@
         }
       },
       "technical_weight": 0.675,
-      "technical_effect": -0.51,
-      "trend_effect": 5.18,
+      "technical_effect": -0.5,
+      "trend_effect": 5.19,
       "factors": [
         {
           "id": "vix",
@@ -151,14 +151,14 @@
           "id": "rsi",
           "group": "technical",
           "display": "51",
-          "effect": 1.69,
+          "effect": 1.71,
           "weight": 0.158
         },
         {
           "id": "ma50",
           "group": "technical",
-          "display": "-0.9%",
-          "effect": -2.54,
+          "display": "-1.0%",
+          "effect": -2.57,
           "weight": 0.165
         },
         {
@@ -184,7 +184,7 @@
       "close": 669.63,
       "horizon_days": 10,
       "drop_pct": 5.0,
-      "probability": 0.168,
+      "probability": 0.1679,
       "base_rate": 0.1355,
       "band": "elevated",
       "band_rate": 0.2324,
@@ -226,7 +226,7 @@
           "held": 0.796,
           "worst_year": 2022,
           "worst_held": 0.5936,
-          "price": 644.56,
+          "price": 644.57,
           "pct": -3.7
         },
         {
@@ -234,7 +234,7 @@
           "held": 0.8835,
           "worst_year": 2022,
           "worst_held": 0.749,
-          "price": 634.94,
+          "price": 634.95,
           "pct": -5.2
         }
       ],
@@ -305,8 +305,8 @@
         {
           "id": "vix",
           "group": "technical",
-          "display": "23.06",
-          "effect": 0.11,
+          "display": "23.05",
+          "effect": 0.1,
           "weight": 0.341
         },
         {
@@ -395,7 +395,7 @@
           "held": 0.8066,
           "worst_year": 2018,
           "worst_held": 0.6454,
-          "price": 407.34,
+          "price": 407.28,
           "pct": -6.8
         },
         {
@@ -403,12 +403,12 @@
           "held": 0.889,
           "worst_year": 2018,
           "worst_held": 0.745,
-          "price": 396.36,
+          "price": 396.29,
           "pct": -9.3
         }
       ],
       "volatility": {
-        "index": 49,
+        "index": 50,
         "level": "normal",
         "move_pct": 6.6,
         "last_two_weeks_pct": 10.1,
@@ -474,15 +474,15 @@
         {
           "id": "vix",
           "group": "technical",
-          "display": "23.06",
-          "effect": 0.16,
+          "display": "23.05",
+          "effect": 0.15,
           "weight": 0.321
         },
         {
           "id": "atr",
           "group": "technical",
           "display": "4.25%",
-          "effect": 7.06,
+          "effect": 7.07,
           "weight": 0.216
         },
         {
@@ -540,8 +540,8 @@
     },
     {
       "id": "breadth",
-      "score": 3.58,
-      "raw_display": "breadth相对 -0.50%",
+      "score": 3.56,
+      "raw_display": "breadth相对 -0.48%",
       "note": "RSP/SPY + IWM/QQQ代理",
       "weight": 10
     },
@@ -597,7 +597,7 @@
   ],
   "market": {
     "SPY": {
-      "display": "729.74 (-0.89%)"
+      "display": "729.61 (-0.90%)"
     },
     "QQQ": {
       "display": "669.63 (-0.75%)"
@@ -615,7 +615,7 @@
       "display": "152.63 (-1.35%)"
     },
     "IWM": {
-      "display": "262.43 (-1.56%)"
+      "display": "262.45 (-1.55%)"
     },
     "RSP": {
       "display": "215.38 (-0.92%)"
