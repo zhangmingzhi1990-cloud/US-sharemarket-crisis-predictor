@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updated_at": "2027-01-01T00:35:36.874226+00:00",
-  "updated_at_display": "2027-01-01 11:35 Sydney",
+  "updated_at": "2027-01-01T08:20:24.793811+00:00",
+  "updated_at_display": "2027-01-01 19:20 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
   "score": 7.0,
@@ -234,7 +234,7 @@
           "held": 0.8835,
           "worst_year": 2022,
           "worst_held": 0.749,
-          "price": 627.0,
+          "price": 626.99,
           "pct": -5.4
         }
       ],
@@ -395,7 +395,7 @@
           "held": 0.8067,
           "worst_year": 2018,
           "worst_held": 0.6454,
-          "price": 402.0,
+          "price": 401.96,
           "pct": -6.7
         },
         {
@@ -403,7 +403,7 @@
           "held": 0.889,
           "worst_year": 2018,
           "worst_held": 0.745,
-          "price": 391.3,
+          "price": 391.25,
           "pct": -9.2
         }
       ],
@@ -548,7 +548,7 @@
     {
       "id": "vix",
       "score": 8,
-      "raw_display": "16.82",
+      "raw_display": "17.69",
       "note": "低VIX与高宏观风险并存=complacency",
       "weight": 8
     },
@@ -621,8 +621,8 @@
       "display": "213.32 (-0.96%)"
     },
     "VIX": {
-      "display": "16.82 (2026-12-30)",
-      "asof": "2026-12-30"
+      "display": "17.69 (2026-12-31)",
+      "asof": "2026-12-31"
     },
     "DGS10": {
       "display": "5.210% (2026-12-31)",
