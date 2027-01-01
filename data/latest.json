@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "updated_at": "2027-01-01T08:20:24.793811+00:00",
-  "updated_at_display": "2027-01-01 19:20 Sydney",
+  "updated_at": "2027-01-01T17:25:03.909457+00:00",
+  "updated_at_display": "2027-01-02 04:25 Sydney",
   "freshness": "自动更新 · 后备行情",
   "provider_note": "股票/ETF: Yahoo fallback；宏观: 美国财政部 / 纽约联储 / EIA / BLS / CBOE（括号内为数据日期）。GitHub Action 每小时重算。",
   "score": 7.0,
@@ -16,9 +16,9 @@
       "horizon_days": 10,
       "drop_pct": 3.0,
       "probability": 0.2407,
-      "base_rate": 0.1882,
+      "base_rate": 0.1881,
       "band": "elevated",
-      "band_rate": 0.2821,
+      "band_rate": 0.2815,
       "auc": 0.674,
       "validated_from": "2014-01-02",
       "bands": [
@@ -40,8 +40,8 @@
           "id": "elevated",
           "from": 0.2,
           "to": 0.3,
-          "days": 436,
-          "rate": 0.2821
+          "days": 437,
+          "rate": 0.2815
         },
         {
           "id": "high",
@@ -54,7 +54,7 @@
       "floors": [
         {
           "level": 0.8,
-          "held": 0.8114,
+          "held": 0.8115,
           "worst_year": 2008,
           "worst_held": 0.664,
           "price": 703.27,
@@ -75,7 +75,7 @@
         "move_pct": 2.6,
         "last_two_weeks_pct": 2.6,
         "hit_rate": 0.7951,
-        "within": 0.719,
+        "within": 0.7191,
         "from": "2006-01-03",
         "buckets": [
           {
@@ -109,7 +109,7 @@
           {
             "from": 80,
             "to": 100,
-            "days": 980,
+            "days": 981,
             "wilder": 0.9745,
             "move": 3.9
           }
@@ -124,8 +124,8 @@
           "bad_case": -3.1
         },
         "any": {
-          "days": 5218,
-          "up": 0.7116,
+          "days": 5219,
+          "up": 0.7114,
           "bad_case": -7.2
         }
       },
@@ -185,7 +185,7 @@
       "horizon_days": 10,
       "drop_pct": 5.0,
       "probability": 0.1657,
-      "base_rate": 0.1355,
+      "base_rate": 0.1354,
       "band": "elevated",
       "band_rate": 0.2324,
       "auc": 0.706,
@@ -216,8 +216,8 @@
           "id": "high",
           "from": 0.22,
           "to": 1.0,
-          "days": 625,
-          "rate": 0.3184
+          "days": 626,
+          "rate": 0.3179
         }
       ],
       "floors": [
@@ -278,7 +278,7 @@
           {
             "from": 80,
             "to": 100,
-            "days": 967,
+            "days": 968,
             "wilder": 0.97,
             "move": 4.6
           }
@@ -293,8 +293,8 @@
           "bad_case": -3.6
         },
         "any": {
-          "days": 5218,
-          "up": 0.7244,
+          "days": 5219,
+          "up": 0.7243,
           "bad_case": -8.1
         }
       },
@@ -356,7 +356,7 @@
       "probability": 0.3123,
       "base_rate": 0.2168,
       "band": "elevated",
-      "band_rate": 0.3065,
+      "band_rate": 0.3062,
       "auc": 0.654,
       "validated_from": "2006-01-03",
       "bands": [
@@ -378,8 +378,8 @@
           "id": "elevated",
           "from": 0.25,
           "to": 0.36,
-          "days": 858,
-          "rate": 0.3065
+          "days": 859,
+          "rate": 0.3062
         },
         {
           "id": "high",
@@ -413,7 +413,7 @@
         "move_pct": 6.5,
         "last_two_weeks_pct": 8.7,
         "hit_rate": 0.7807,
-        "within": 0.6856,
+        "within": 0.6857,
         "from": "2006-01-03",
         "buckets": [
           {
@@ -447,8 +447,8 @@
           {
             "from": 80,
             "to": 100,
-            "days": 1000,
-            "wilder": 0.945,
+            "days": 1001,
+            "wilder": 0.9451,
             "move": 5.4
           }
         ]
@@ -462,8 +462,8 @@
           "bad_case": -4.5
         },
         "any": {
-          "days": 5218,
-          "up": 0.6821,
+          "days": 5219,
+          "up": 0.6819,
           "bad_case": -12.3
         }
       },
